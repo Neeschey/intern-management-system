@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { btnPrimary, input, Field, ErrorText, useSave } from '../components/ui.jsx';
+import TerrainBackground from '../components/TerrainBackground.jsx';
 
 // Shown in dev, or on a deployed demo when VITE_DEMO_LOGINS=true. These are the seeded test accounts, never real ones.
 const DEMO = import.meta.env.DEV || import.meta.env.VITE_DEMO_LOGINS === 'true';
@@ -28,49 +29,55 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[100dvh] grid lg:grid-cols-[1.1fr_1fr] bg-white">
-      {/* Brand side: black, with slow lime light. Decoration only, hidden from screen readers. */}
-      <section className="relative overflow-hidden bg-ink text-white flex flex-col justify-end p-8 lg:p-14 min-h-52">
-        <div aria-hidden="true" className="grid-fade absolute inset-0" />
-        <div aria-hidden="true" className="drift-a absolute -top-24 -left-16 w-96 h-96 rounded-full bg-lime/25 blur-3xl" />
-        <div aria-hidden="true" className="drift-b absolute bottom-0 right-0 w-80 h-80 rounded-full bg-lime/10 blur-3xl" />
-        <div className="relative max-w-xl space-y-4">
-          <p className="font-semibold tracking-tight">Qubenix IMS</p>
-          <h1 className="text-4xl lg:text-6xl font-semibold leading-[1.05] tracking-tighter">
-            Run the whole <span className="text-lime">internship</span> in one place.
-          </h1>
-          <p className="hidden sm:block text-neutral-400 max-w-[42ch]">Assign work, follow progress and review submissions without a spreadsheet.</p>
-        </div>
-      </section>
+    <div className="relative min-h-[100dvh] bg-ink text-white overflow-hidden">
+      <TerrainBackground className="absolute inset-0 w-full h-full" />
+      {/* Darkens the left side so the headline stays readable over the moving landscape. */}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/30 to-transparent" />
 
-      <div className="flex items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <div>
-            <h2 className="text-2xl font-semibold">Sign in</h2>
-            <p className="text-sm text-neutral-500">Use the account your admin created for you.</p>
+      <div className="login-in relative max-w-6xl mx-auto px-6 py-8 min-h-[100dvh] flex flex-col">
+        <p className="flex items-center gap-2.5 font-bold text-xl tracking-tight">
+          <span aria-hidden="true" className="w-8 h-8 rounded-[9px] bg-neutral-900 border border-neutral-700 grid place-items-center">
+            <span className="w-3.5 h-3.5 rounded-full bg-lime" />
+          </span>
+          FOMO
+        </p>
+
+        <div className="flex-1 grid lg:grid-cols-[1fr_380px] gap-10 items-center py-10">
+          <div className="max-w-xl space-y-4">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tighter">
+              Run the whole <span className="text-lime">internship</span> in one place.
+            </h1>
+            <p className="text-neutral-300 max-w-[42ch]">Assign work, follow progress and review submissions without a spreadsheet.</p>
           </div>
-          <ErrorText>{error}</ErrorText>
-          {slow && <p className="text-sm text-neutral-700 bg-neutral-100 rounded-md px-3 py-2">Waking the server up. Free hosting sleeps when idle, so the first sign-in can take up to 30 seconds.</p>}
-          <Field label="Email">
-            <input className={input} type="email" required autoComplete="email" value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </Field>
-          <Field label="Password">
-            <input className={input} type="password" required autoComplete="current-password" value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          </Field>
-          <button className={`${btnPrimary} w-full py-2`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          {DEMO && (
-            <div className="border-t border-neutral-200 pt-3 space-y-2">
-              <p className="text-xs text-neutral-500">Demo accounts: fills the form, then press Sign in.</p>
-              <div className="flex gap-2">
-                {DEMO_ACCOUNTS.map(([label, email, password]) => (
-                  <button key={email} type="button" className="flex-1 border border-neutral-300 rounded-md px-3 py-1.5 text-sm hover:bg-neutral-50" onClick={() => setForm({ email, password })}>{label}</button>
-                ))}
-              </div>
+
+          <form onSubmit={submit} className="bg-white text-ink rounded-2xl p-6 space-y-4 shadow-2xl shadow-black/40">
+            <div>
+              <h2 className="text-2xl font-semibold">Sign in</h2>
+              <p className="text-sm text-neutral-500">Use the account your admin created for you.</p>
             </div>
-          )}
-        </form>
+            <ErrorText>{error}</ErrorText>
+            {slow && <p className="text-sm text-neutral-700 bg-neutral-100 rounded-md px-3 py-2">Waking the server up. Free hosting sleeps when idle, so the first sign-in can take up to 30 seconds.</p>}
+            <Field label="Email">
+              <input className={input} type="email" required autoComplete="email" value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            </Field>
+            <Field label="Password">
+              <input className={input} type="password" required autoComplete="current-password" value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            </Field>
+            <button className={`${btnPrimary} w-full py-2`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+            {DEMO && (
+              <div className="border-t border-neutral-200 pt-3 space-y-2">
+                <p className="text-xs text-neutral-500">Demo accounts: fills the form, then press Sign in.</p>
+                <div className="flex gap-2">
+                  {DEMO_ACCOUNTS.map(([label, email, password]) => (
+                    <button key={email} type="button" className="flex-1 border border-neutral-300 rounded-md px-3 py-1.5 text-sm hover:bg-neutral-50" onClick={() => setForm({ email, password })}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </form>
+        </div>
       </div>
     </div>
   );

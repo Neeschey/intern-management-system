@@ -31,7 +31,7 @@ export default function Layout({ children }) {
     <div className="min-h-screen bg-white text-ink">
       <header className="bg-ink text-white">
         <div className="max-w-6xl mx-auto px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center gap-x-6 gap-y-1">
-          <span className="font-bold tracking-tight text-white whitespace-nowrap">Qubenix IMS</span>
+          <span className="font-bold tracking-tight text-white whitespace-nowrap">FOMO</span>
           <nav className="flex gap-1 overflow-x-auto order-last w-full sm:order-none sm:w-auto">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end}

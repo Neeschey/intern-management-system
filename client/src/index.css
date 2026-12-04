@@ -34,10 +34,9 @@
   .bar-grow { transform-box: fill-box; transform-origin: bottom; animation: grow .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
   @keyframes grow { from { transform: scaleY(0); } }
 
-  /* Login backdrop: slow drifting light, purely atmosphere behind the headline. */
-  .drift-a { animation: drift 18s ease-in-out infinite alternate; }
-  .drift-b { animation: drift 24s ease-in-out infinite alternate-reverse; }
-  @keyframes drift { to { transform: translate(8%, 10%) scale(1.15); } }
+  /* Login content rises in just as the intro (index.html) fades, so the logo seems to open into the page. */
+  .login-in { animation: rise .7s cubic-bezier(.16, 1, .3, 1) .15s both; }
+  #splash ~ #root .login-in { animation-delay: 1.5s; } /* wait for the intro while it is on screen */
 }
 
 /* Cards: a faint lime light follows the pointer (the pointer position is set in Layout.jsx). */
@@ -48,9 +47,5 @@
 }
 .card-spot:hover::before { opacity: 1; }
 
-/* Login panel: faint grid that fades out toward the edges. */
-.grid-fade {
-  background-image: linear-gradient(rgb(255 255 255 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .06) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%);
-}
+/* If WebGL is unavailable, the 3D landscape becomes a still gradient. */
+.terrain-bg[data-fallback="true"] { background: radial-gradient(ellipse at 70% 110%, rgb(198 244 50 / .28), transparent 55%), #0a0a0a; }
