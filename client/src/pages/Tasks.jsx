@@ -1,27 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, toInputDate } from '../components/ui.jsx';
+import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
 
-const blank = { title: '', description: '', assignedTo: '', deadline: '', priority: 'Medium', status: 'Pending' };
+const blank = { title: '', description: '', assignedTo: '', deadline: '', priority: 'Medium' };
 
 function TaskForm({ initial, interns, onSaved, onClose }) {
   const editing = !!initial?._id;
   const [form, setForm] = useState(editing
     ? { ...blank, ...initial, assignedTo: initial.assignedTo?._id || '', deadline: toInputDate(initial.deadline) }
     : blank);
-  const [error, setError] = useState('');
+  const { busy, error, run } = useSave(onSaved);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = async (e) => {
+  // The server only keeps the task fields it allows, so the whole form can be sent.
+  // Status is not editable here: it changes only through start / submit / review.
+  const submit = (e) => {
     e.preventDefault();
-    const body = { title: form.title, description: form.description, assignedTo: form.assignedTo, deadline: form.deadline, priority: form.priority, status: form.status };
-    try {
-      const { data } = editing ? await api.put(`/tasks/${initial._id}`, body) : await api.post('/tasks', body);
-      onSaved(data);
-    } catch (err) {
-      setError(errMsg(err));
-    }
+    run(() => (editing ? api.put(`/tasks/${initial._id}`, form) : api.post('/tasks', form)));
   };
 
   return (
@@ -36,24 +32,17 @@ function TaskForm({ initial, interns, onSaved, onClose }) {
             {interns.map((i) => <option key={i._id} value={i._id}>{i.name}{i.status === 'inactive' ? ' (inactive)' : ''}</option>)}
           </select>
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Deadline"><input className={input} type="date" required value={form.deadline} onChange={set('deadline')} /></Field>
           <Field label="Priority">
             <select className={input} value={form.priority} onChange={set('priority')}>
-              {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
+              {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
             </select>
           </Field>
-          {editing && (
-            <Field label="Status">
-              <select className={input} value={form.status} onChange={set('status')}>
-                {['Pending', 'In Progress', 'Completed'].map((s) => <option key={s}>{s}</option>)}
-              </select>
-            </Field>
-          )}
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
-          <button className={btnPrimary}>{editing ? 'Save' : 'Create task'}</button>
+          <button className={btnPrimary} disabled={busy}>{editing ? 'Save' : 'Create task'}</button>
         </div>
       </form>
     </Modal>
@@ -62,17 +51,10 @@ function TaskForm({ initial, interns, onSaved, onClose }) {
 
 function ReviewModal({ task, onSaved, onClose }) {
   const [feedback, setFeedback] = useState(task.feedback || '');
-  const [error, setError] = useState('');
+  const { busy, error, run } = useSave(onSaved);
   const s = task.submission || {};
 
-  const decide = async (decision) => {
-    try {
-      const { data } = await api.patch(`/tasks/${task._id}/review`, { decision, feedback });
-      onSaved(data);
-    } catch (err) {
-      setError(errMsg(err));
-    }
-  };
+  const decide = (decision) => run(() => api.patch(`/tasks/${task._id}/review`, { decision, feedback }));
 
   return (
     <Modal title={`Review: ${task.title}`} onClose={onClose}>
@@ -84,8 +66,8 @@ function ReviewModal({ task, onSaved, onClose }) {
         {s.docUrl && <p>Document: <a className="text-indigo-600 underline break-all" href={s.docUrl} target="_blank" rel="noreferrer">{s.docUrl}</a></p>}
         <Field label="Feedback (optional)"><textarea className={input} rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></Field>
         <div className="flex justify-end gap-2">
-          <button className={`${btnGhost} text-red-600`} onClick={() => decide('rejected')}>Reject</button>
-          <button className={btnPrimary} onClick={() => decide('approved')}>Approve</button>
+          <button className={`${btnGhost} text-red-600`} disabled={busy} onClick={() => decide('rejected')}>Reject</button>
+          <button className={btnPrimary} disabled={busy} onClick={() => decide('approved')}>Approve</button>
         </div>
       </div>
     </Modal>
@@ -100,23 +82,22 @@ export default function Tasks() {
   const [editing, setEditing] = useState(null);
   const [reviewing, setReviewing] = useState(null);
   const [error, setError] = useState('');
+  const [internsError, setInternsError] = useState('');
+  const [version, setVersion] = useState(0);
+  const load = () => setVersion((v) => v + 1);
 
-  const load = () => {
-    const query = { status: filters.status, priority: filters.priority, assignedTo: filters.assignedTo };
-    api.get('/tasks', { params: query }).then((r) => setTasks(r.data)).catch((e) => setError(errMsg(e)));
-  };
-  useEffect(() => { load(); }, [filters.status, filters.priority, filters.assignedTo]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { api.get('/interns').then((r) => setInterns(r.data)).catch(() => {}); }, []);
+  // The review filter is applied below in the browser. `stale` drops answers to filters that already changed.
+  const { review: _review, ...query } = filters;
+  useEffect(() => {
+    let stale = false;
+    api.get('/tasks', { params: query })
+      .then((r) => { if (!stale) { setTasks(r.data); setError(''); } })
+      .catch((e) => stale || setError(errMsg(e)));
+    return () => { stale = true; };
+  }, [query.status, query.priority, query.assignedTo, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.get('/interns').then((r) => setInterns(r.data)).catch((e) => setInternsError(errMsg(e))); }, []);
 
-  const remove = async (t) => {
-    if (!confirm(`Delete task "${t.title}"?`)) return;
-    try {
-      await api.delete(`/tasks/${t._id}`);
-      load();
-    } catch (e) {
-      setError(errMsg(e));
-    }
-  };
+  const remove = (t) => confirm(`Delete task "${t.title}"?`) && api.delete(`/tasks/${t._id}`).then(load, (e) => setError(errMsg(e)));
 
   const setF = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
   const shown = (tasks || []).filter((t) => !filters.review || t.reviewStatus === filters.review);
@@ -126,17 +107,17 @@ export default function Tasks() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold mr-auto">Tasks</h1>
-        <button className={btnPrimary} onClick={() => setEditing({})} disabled={!interns.length}>+ New task</button>
+        <button className={btnPrimary} onClick={() => setEditing({})} disabled={!interns.length} title={interns.length ? undefined : 'Add an intern first'}>+ New task</button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <select className={input} value={filters.status} onChange={setF('status')} aria-label="Filter by status">
           <option value="">All statuses</option>
-          {['Pending', 'In Progress', 'Completed'].map((s) => <option key={s}>{s}</option>)}
+          {STATUSES.map((s) => <option key={s}>{s}</option>)}
         </select>
         <select className={input} value={filters.priority} onChange={setF('priority')} aria-label="Filter by priority">
           <option value="">All priorities</option>
-          {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
+          {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
         </select>
         <select className={input} value={filters.assignedTo} onChange={setF('assignedTo')} aria-label="Filter by intern">
           <option value="">All interns</option>
@@ -149,6 +130,7 @@ export default function Tasks() {
           <option value="rejected">Rejected</option>
         </select>
       </div>
+      <ErrorText>{internsError}</ErrorText>
       <ErrorText>{error}</ErrorText>
 
       <div className="space-y-2">

@@ -10,6 +10,15 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Expired token or deactivated account: drop the token and go back to login.
+api.interceptors.response.use(null, (err) => {
+  if (err.response?.status === 401 && localStorage.getItem('token')) {
+    localStorage.removeItem('token');
+    if (location.pathname !== '/login') location.assign('/login');
+  }
+  return Promise.reject(err);
+});
+
 // Turn any API error into a readable message.
 export const errMsg = (err) => err.response?.data?.message || err.message || 'Something went wrong';
 

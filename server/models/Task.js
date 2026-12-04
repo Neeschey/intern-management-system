@@ -20,4 +20,6 @@ const taskSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+taskSchema.index({ assignedTo: 1, deadline: 1 }); // intern pages filter by assignedTo, sort by deadline
+
 export default mongoose.model('Task', taskSchema);

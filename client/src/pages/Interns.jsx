@@ -1,24 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, Modal, toInputDate } from '../components/ui.jsx';
+import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, Modal, toInputDate, useSave } from '../components/ui.jsx';
 
 const blank = { name: '', email: '', password: '', phone: '', department: '', joiningDate: '', status: 'active' };
 
 export function InternForm({ initial, onSaved, onClose }) {
   const editing = !!initial?._id;
   const [form, setForm] = useState(editing ? { ...blank, ...initial, password: '', joiningDate: toInputDate(initial.joiningDate) } : blank);
-  const [error, setError] = useState('');
+  const { busy, error, run } = useSave(onSaved);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    try {
-      const { data } = editing ? await api.put(`/interns/${initial._id}`, form) : await api.post('/interns', form);
-      onSaved(data);
-    } catch (err) {
-      setError(errMsg(err));
-    }
+    run(() => (editing ? api.put(`/interns/${initial._id}`, form) : api.post('/interns', form)));
   };
 
   return (
@@ -30,7 +25,7 @@ export function InternForm({ initial, onSaved, onClose }) {
         <Field label={editing ? 'New password (leave blank to keep)' : 'Password (min 6)'}>
           <input className={input} type="password" minLength={6} required={!editing} value={form.password} onChange={set('password')} autoComplete="new-password" />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Phone"><input className={input} type="tel" value={form.phone} onChange={set('phone')} /></Field>
           <Field label="Department"><input className={input} value={form.department} onChange={set('department')} placeholder="Engineering" /></Field>
           <Field label="Joining date"><input className={input} type="date" value={form.joiningDate} onChange={set('joiningDate')} /></Field>
@@ -43,7 +38,7 @@ export function InternForm({ initial, onSaved, onClose }) {
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
-          <button className={btnPrimary}>{editing ? 'Save' : 'Add intern'}</button>
+          <button className={btnPrimary} disabled={busy}>{editing ? 'Save' : 'Add intern'}</button>
         </div>
       </form>
     </Modal>
@@ -56,18 +51,11 @@ export default function Interns() {
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
 
-  const load = () => api.get('/interns').then((r) => setInterns(r.data)).catch((e) => setError(errMsg(e)));
+  const load = () => api.get('/interns').then((r) => { setInterns(r.data); setError(''); }).catch((e) => setError(errMsg(e)));
   useEffect(() => { load(); }, []);
 
-  const remove = async (i) => {
-    if (!confirm(`Delete ${i.name}? Their tasks will be deleted too.`)) return;
-    try {
-      await api.delete(`/interns/${i._id}`);
-      load();
-    } catch (e) {
-      setError(errMsg(e));
-    }
-  };
+  const remove = (i) => confirm(`Delete ${i.name}? Their tasks will be deleted too.`) &&
+    api.delete(`/interns/${i._id}`).then(load, (e) => setError(errMsg(e)));
 
   const shown = (interns || []).filter((i) =>
     [i.name, i.email, i.department].some((v) => v?.toLowerCase().includes(q.toLowerCase())));
@@ -76,7 +64,7 @@ export default function Interns() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold mr-auto">Interns</h1>
-        <input className={`${input} max-w-xs`} placeholder="Search name, email, dept…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className={`${input} max-w-xs`} placeholder="Search name, email, dept…" aria-label="Search interns" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className={btnPrimary} onClick={() => setEditing({})}>+ Add intern</button>
       </div>
       <ErrorText>{error}</ErrorText>

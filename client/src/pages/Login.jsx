@@ -1,24 +1,15 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { errMsg } from '../api';
-import { btnPrimary, input, Field, ErrorText } from '../components/ui.jsx';
+import { btnPrimary, input, Field, ErrorText, useSave } from '../components/ui.jsx';
 
 export default function Login() {
   const { login } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, error, run } = useSave(); // App.jsx redirects once user is set
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      await login(form.email, form.password); // App.jsx redirects once user is set
-    } catch (err) {
-      setError(errMsg(err));
-      setBusy(false);
-    }
+    run(() => login(form.email, form.password));
   };
 
   return (

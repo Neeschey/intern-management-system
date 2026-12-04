@@ -8,7 +8,7 @@ router.use(auth);
 
 const admin = requireRole('admin');
 const intern = requireRole('intern');
-const FIELDS = ['title', 'description', 'assignedTo', 'deadline', 'priority', 'status'];
+const FIELDS = ['title', 'description', 'assignedTo', 'deadline', 'priority']; // status changes only via start/submit/review
 const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
 
 // Only allow real http(s) links, so a "javascript:" link can't run code when clicked.
@@ -16,7 +16,7 @@ const isUrl = (s) => { try { return ['http:', 'https:'].includes(new URL(s).prot
 
 async function checkIntern(id, res) {
   if (id === undefined) return true;
-  const ok = await User.exists({ _id: id, role: 'intern' });
+  const ok = typeof id === 'string' && (await User.exists({ _id: id, role: 'intern' })); // string only: blocks {"$ne": null}
   if (!ok) res.status(400).json({ message: 'assignedTo must be an existing intern' });
   return ok;
 }
@@ -36,8 +36,8 @@ router.patch('/:id/start', intern, async (req, res) => {
 });
 
 router.post('/:id/submit', intern, async (req, res) => {
-  const { description = '', githubUrl = '', docUrl = '' } = req.body;
-  if (!description.trim() && !githubUrl && !docUrl) {
+  const [description, githubUrl, docUrl] = ['description', 'githubUrl', 'docUrl'].map((k) => String(req.body[k] ?? '').trim());
+  if (!description && !githubUrl && !docUrl) {
     return res.status(400).json({ message: 'Add a description, GitHub URL or document link' });
   }
   if ((githubUrl && !isUrl(githubUrl)) || (docUrl && !isUrl(docUrl))) {
@@ -47,7 +47,7 @@ router.post('/:id/submit', intern, async (req, res) => {
   if (!task) return res.status(404).json({ message: 'Task not found' });
   if (task.status === 'Completed') return res.status(400).json({ message: 'Task is already completed' });
 
-  task.submission = { description: description.trim(), githubUrl, docUrl, submittedAt: new Date() };
+  task.submission = { description, githubUrl, docUrl, submittedAt: new Date() };
   task.status = 'In Progress';
   task.reviewStatus = 'submitted';
   res.json(await task.save());

@@ -24,6 +24,7 @@ check "create intern ignores role=admin" "$(echo "$NEW" | node -pe 'JSON.parse(r
 check "duplicate email -> 400" "$(code -X POST -H "$HA" $B/interns -d '{"name":"T","email":"test@x.com","password":"secret1"}')" 400
 check "short password -> 400" "$(code -X POST -H "$HA" $B/interns -d '{"name":"T","email":"t2@x.com","password":"1"}')" 400
 check "update intern" "$(j -X PUT -H "$HA" $B/interns/$NID -d '{"phone":"123"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).phone')" 123
+TU=$(j -X POST $B/auth/login -d '{"email":"test@x.com","password":"secret1"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
 check "bad id -> 400" "$(code -H "$HA" $B/interns/notanid)" 400
 
 T=$(j -X POST -H "$HA" $B/tasks -d "{\"title\":\"E2E task\",\"assignedTo\":\"$NID\",\"deadline\":\"2026-12-31\",\"priority\":\"High\"}")
@@ -44,6 +45,7 @@ j -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"added tests"}' >/dev/
 check "approve" "$(j -X PATCH -H "$HA" $B/tasks/$AT/review -d '{"decision":"approved"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.status+"/"+r.reviewStatus')" "Completed/approved"
 check "submit on completed -> 400" "$(code -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"x"}')" 400
 
+check "deactivated user's old token -> 401" "$(j -X PUT -H "$HA" $B/interns/$NID -d '{"status":"inactive"}' >/dev/null; code -H "Authorization: Bearer $TU" $B/auth/me)" 401
 check "delete intern" "$(code -X DELETE -H "$HA" $B/interns/$NID)" 200
 check "their task deleted too" "$(code -X DELETE -H "$HA" $B/tasks/$TID)" 404
 echo "== $pass passed, $fail failed"

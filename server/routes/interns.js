@@ -6,9 +6,9 @@ import { auth, requireRole } from '../middleware/auth.js';
 const router = Router();
 router.use(auth, requireRole('admin'));
 
-// Only these fields can be set from a form; stops anyone sending role: 'admin'.
+// Only these fields can be set from a form; stops anyone sending role: 'admin'. Blank password = keep the old one.
 const FIELDS = ['name', 'email', 'password', 'phone', 'department', 'joiningDate', 'status'];
-const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined && body[f] !== '').map((f) => [f, body[f]]));
+const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined && !(f === 'password' && body[f] === '')).map((f) => [f, body[f]]));
 
 router.get('/', async (_req, res) => {
   res.json(await User.find({ role: 'intern' }).sort({ createdAt: -1 }));

@@ -40,13 +40,13 @@ The **REST API** is the menu: a fixed list of orders the frontend is allowed to 
 1. The user types an email and password on `/login`.
 2. The frontend sends `POST /api/auth/login`.
 3. The backend finds the user and checks the password against the stored **hash** (bcrypt; we never store plain passwords).
-4. If it matches, the backend returns a **JWT token**, a signed "wristband" that says *user id = X, role = admin*.
+4. If it matches, the backend returns a **JWT token**, a signed "wristband" that says *user id = X*.
 5. The frontend saves the token (localStorage) and attaches it to every later request as the header `Authorization: Bearer <token>`.
-6. On every protected route, the backend's `auth` middleware checks the wristband is genuine and not expired. `requireRole('admin')` then checks the role.
+6. On every protected route, the backend's `auth` middleware checks the wristband is genuine and not expired, then loads the user from the database (so a deleted or inactive user is turned away at once). `requireRole('admin')` then checks the role.
 
 **Middleware** works like the bouncer standing between the door and the kitchen: it runs before the route code and can turn the request away.
 
-The frontend also hides pages: `ProtectedRoute` sends you to `/login` if you have no token, and to the right home page for your role. This is only for user convenience. **The real security is in the backend**, because anyone can edit frontend code in their browser.
+The frontend also hides pages: `Protected` (in `App.jsx`) sends you to `/login` if you have no token, and to the right home page for your role. This is only for user convenience. **The real security is in the backend**, because anyone can edit frontend code in their browser.
 
 ## 4. Two roles
 
@@ -71,7 +71,7 @@ The first admin is created by a **seed script** (`npm run seed`). When the admin
 ```
 The brief requires exactly 3 statuses: **Pending, In Progress, Completed**. We track "waiting for review" separately with `reviewStatus`, so we don't invent a 4th status.
 
-## 6. Folder layout (planned)
+## 6. Folder layout
 
 ```
 Task/
@@ -80,14 +80,16 @@ Task/
 │   ├── models/            User.js, Task.js (database shapes)
 │   ├── routes/            auth.js, interns.js, tasks.js, dashboard.js
 │   ├── middleware/        auth.js (JWT check + role check)
-│   ├── seed.js            creates the first admin + demo data
+│   ├── test/e2e.sh        API checks (`npm test`)
+│   ├── seed.js            wipes the database, creates demo data
 │   ├── index.js           starts Express, connects MongoDB
 │   └── .env               secrets (never committed)
 ├── client/                ← frontend (Vite + React + Tailwind)
 │   └── src/
 │       ├── api.js         Axios instance that attaches the token
-│       ├── components/    ProtectedRoute, Navbar, Modal, StatCard…
-│       └── pages/         Login, AdminDashboard, Interns, InternDetail, Tasks, MyTasks
+│       ├── auth.jsx       login state (who is logged in)
+│       ├── components/    Layout.jsx, ui.jsx (buttons, Modal, Badge…)
+│       └── pages/         Login, Dashboard, Interns, InternDetail, Tasks, MyTasks
 └── README.md              submission README
 ```
 
@@ -96,28 +98,13 @@ Task/
 | URL | Who | What's on it |
 |---|---|---|
 | `/login` | anyone | Email and password form |
-| `/admin` | admin | 5 stat cards: total interns, active interns, total tasks, completed, pending |
+| `/admin` | admin | 6 stat cards (interns: total, active; tasks: total, completed, pending, in progress) and a link to submissions awaiting review |
 | `/admin/interns` | admin | Interns table, with Add / Edit / Delete |
 | `/admin/interns/:id` | admin | One intern's profile and their tasks |
 | `/admin/tasks` | admin | All tasks, filters (status/priority/intern), create/edit, review submissions |
 | `/intern` | intern | My tasks: Start button, Submit form, admin feedback |
 
-## 8. Build plan (40 hours)
-
-| Hours | Block | Done when |
-|---|---|---|
-| 0–2 | Setup: folders, Vite, Express, Atlas, `.env` | Both apps run and talk to each other |
-| 2–7 | Auth: User model, login, JWT, middleware, seed, login page, ProtectedRoute | Admin and intern log in and land on the right page |
-| 7 | **Early deploy** of the skeleton | Live URL works (catches CORS/env issues early) |
-| 7–13 | Intern CRUD (API + UI) | Add/view/edit/delete interns |
-| 13–20 | Task CRUD | Assign, deadline, priority, status, filters |
-| 20–26 | Intern view, submit, review | Full lifecycle works |
-| 26–29 | Dashboard | Real numbers |
-| 29–33 | Polish | Validation, errors, empty states, mobile layout |
-| 33–36 | Final deploy | Live link stable |
-| 36–40 | README, demo data, video, buffer | Ready to submit |
-
-## 9. Decisions and why
+## 8. Decisions and why
 
 | Decision | Why |
 |---|---|
@@ -127,6 +114,6 @@ Task/
 | Links instead of file uploads | The brief allows links. Uploads would need file storage (S3 etc.) |
 | JWT in localStorage | Simplest. `shortcut:` cookies would be more secure; worth mentioning in the interview |
 
-## 10. Out of scope (on purpose)
+## 9. Out of scope (on purpose)
 
 File uploads, email notifications, password reset, comment threads, multiple admins management UI.

@@ -33,7 +33,7 @@
 | GET | `/api/interns` | 👑 | — | list of all interns |
 | POST | `/api/interns` | 👑 | `{ name, email, password, phone, department, joiningDate, status }` | the new intern |
 | GET | `/api/interns/:id` | 👑 | — | one intern and their tasks |
-| PUT | `/api/interns/:id` | 👑 | fields to update | the updated intern |
+| PUT | `/api/interns/:id` | 👑 | fields to update (`''` clears a field; a blank password keeps the old one) | the updated intern |
 | DELETE | `/api/interns/:id` | 👑 | — | `{ message }` (also deletes their tasks) |
 
 ### Tasks (Tasks 3 & 4)
@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | GET | `/api/tasks` | 👑 | — (optional `?status=&priority=&assignedTo=`) | all tasks, with intern names |
 | POST | `/api/tasks` | 👑 | `{ title, description, assignedTo, deadline, priority }` | the new task (status Pending) |
-| PUT | `/api/tasks/:id` | 👑 | fields to update | the updated task |
+| PUT | `/api/tasks/:id` | 👑 | fields to update (not `status`: that only changes via start/submit/review) | the updated task |
 | DELETE | `/api/tasks/:id` | 👑 | — | `{ message }` |
 | PATCH | `/api/tasks/:id/review` | 👑 | `{ decision: 'approved' \| 'rejected', feedback }` | approve → Completed. Reject → stays In Progress, feedback saved |
 | GET | `/api/tasks/mine` | 🎓 | — | only my tasks |
@@ -60,7 +60,7 @@ An admin clicks **Save** on the "Add intern" form:
 1. React calls `api.post('/interns', formData)`.
 2. Axios adds the header `Authorization: Bearer eyJhbGci...`.
 3. Express receives `POST /api/interns`.
-4. `auth` middleware: is the token valid? If not → **401**.
+4. `auth` middleware: is the token valid, and is the user still active? If not → **401**.
 5. `requireRole('admin')`: is the role admin? If not → **403**.
 6. The route checks the input: email valid? name present? If not → **400**.
 7. Mongoose hashes the password and saves the new user to MongoDB.

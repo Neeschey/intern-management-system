@@ -1,22 +1,15 @@
 import { useEffect, useState } from 'react';
 import api, { errMsg } from '../api';
-import { Badge, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal } from '../components/ui.jsx';
+import { Badge, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
 
 function SubmitModal({ task, onSaved, onClose }) {
   const [form, setForm] = useState({ description: '', githubUrl: '', docUrl: '', ...task.submission });
-  const [error, setError] = useState('');
+  const { busy, error, run } = useSave(onSaved);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    try {
-      const { data } = await api.post(`/tasks/${task._id}/submit`, {
-        description: form.description, githubUrl: form.githubUrl.trim(), docUrl: form.docUrl.trim(),
-      });
-      onSaved(data);
-    } catch (err) {
-      setError(errMsg(err));
-    }
+    run(() => api.post(`/tasks/${task._id}/submit`, { description: form.description, githubUrl: form.githubUrl.trim(), docUrl: form.docUrl.trim() }));
   };
 
   return (
@@ -29,7 +22,7 @@ function SubmitModal({ task, onSaved, onClose }) {
         <Field label="Document link"><input className={input} type="url" placeholder="https://docs.google.com/…" value={form.docUrl} onChange={set('docUrl')} /></Field>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
-          <button className={btnPrimary}>Submit work</button>
+          <button className={btnPrimary} disabled={busy}>Submit work</button>
         </div>
       </form>
     </Modal>
@@ -41,19 +34,12 @@ export default function MyTasks() {
   const [submitting, setSubmitting] = useState(null);
   const [error, setError] = useState('');
 
-  const load = () => api.get('/tasks/mine').then((r) => setTasks(r.data)).catch((e) => setError(errMsg(e)));
+  const load = () => api.get('/tasks/mine').then((r) => { setTasks(r.data); setError(''); }).catch((e) => setError(errMsg(e)));
   useEffect(() => { load(); }, []);
 
-  const start = async (t) => {
-    try {
-      await api.patch(`/tasks/${t._id}/start`);
-      load();
-    } catch (e) {
-      setError(errMsg(e));
-    }
-  };
+  const start = (t) => api.patch(`/tasks/${t._id}/start`).then(load, (e) => setError(errMsg(e)));
 
-  const counts = ['Pending', 'In Progress', 'Completed'].map((s) => [s, (tasks || []).filter((t) => t.status === s).length]);
+  const counts = STATUSES.map((s) => [s, (tasks || []).filter((t) => t.status === s).length]);
 
   return (
     <div className="space-y-4">

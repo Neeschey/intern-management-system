@@ -12,7 +12,7 @@ export function AuthProvider({ children }) {
     if (!localStorage.getItem('token')) return;
     api.get('/auth/me')
       .then((res) => setUser(res.data))
-      .catch(() => localStorage.removeItem('token'))
+      .catch(() => {}) // a 401 drops the token in api.js; other errors keep it for the next reload
       .finally(() => setLoading(false));
   }, []);
 

@@ -9,6 +9,7 @@ export async function auth(req, res, next) {
     const { id } = jwt.verify(token, process.env.JWT_SECRET);
     req.user = await User.findById(id);
     if (!req.user) return res.status(401).json({ message: 'User no longer exists' });
+    if (req.user.status === 'inactive') return res.status(401).json({ message: 'Account is inactive' });
     next();
   } catch {
     res.status(401).json({ message: 'Invalid or expired token' });

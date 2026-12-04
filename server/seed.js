@@ -1,5 +1,6 @@
 // Wipes the database and creates demo data: 1 admin, 3 interns, 5 tasks.
 import 'dotenv/config';
+if (process.env.NODE_ENV === 'production') throw new Error('Refusing to wipe a production database');
 import mongoose from 'mongoose';
 import User from './models/User.js';
 import Task from './models/Task.js';
