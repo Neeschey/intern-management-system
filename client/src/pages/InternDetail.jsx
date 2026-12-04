@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, btnGhost, Empty, ErrorText, fmtDate, isOverdue } from '../components/ui.jsx';
+import { Badge, PriorityBadge, btnGhost, Empty, ErrorText, fmtDate, isOverdue } from '../components/ui.jsx';
 import { InternForm } from './Interns.jsx';
 
 export default function InternDetail() {
@@ -41,7 +41,7 @@ export default function InternDetail() {
         {tasks.map((t) => (
           <div key={t._id} className="px-5 py-3 border-t border-neutral-100 first:border-t-0 flex flex-wrap gap-2 items-center">
             <span className="font-medium mr-auto break-words min-w-0">{t.title}</span>
-            <Badge>{t.priority}</Badge>
+            <PriorityBadge task={t} />
             <Badge>{t.status}</Badge>
             {isOverdue(t) && <Badge>Overdue</Badge>}
             <span className="text-xs text-neutral-500 w-full sm:w-auto">Due {fmtDate(t.deadline)}</span>

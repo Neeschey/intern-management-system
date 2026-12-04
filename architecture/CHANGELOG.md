@@ -2,6 +2,8 @@
 
 Newest first. One line per change: date, what changed, why.
 
+- **2026-12-04**: Automatic priority: tasks get a computed `effectivePriority` that rises near the deadline (table in api.md); the UI shows it with a "↑ auto" tag. Dashboard stats gain `overdueTasks`; dashboard gets an Overdue card (links to the filtered task list) and a 7-day "tasks assigned by status" chart. `npm test`: 49 checks.
+
 - **2026-12-04**: Polish wave, reviewed by 4 reviewers and fixed. Added `PATCH /auth/password` (wrong current password → 400, not 401, because the frontend logs out on any 401) and a login limiter: 5 failures per IP+email in 15 min → 429; the attempt is counted before the first `await`, so parallel guesses can't slip through. `trust proxy` is on in production only. Admin can set a task status again via `PUT /tasks/:id`; the `reviewStatus` rule keeps both fields consistent (see api.md). Phone needs 7+ digits. Frontend: phone-width header, native dialogs return focus to the opener, task edit sends `status` only if changed. `npm test`: 42 checks.
 - **Known limits (left on purpose)**: old tokens stay valid after a password change (up to 7 days); login timing differs slightly for unknown emails; no security headers (`helmet`); limiter is in memory (one instance).
 

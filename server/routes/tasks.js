@@ -62,8 +62,11 @@ router.post('/:id/submit', intern, async (req, res) => {
 
 router.get('/', admin, async (req, res) => {
   const filter = {};
-  for (const key of ['status', 'priority', 'assignedTo']) if (req.query[key]) filter[key] = String(req.query[key]);
-  res.json(await Task.find(filter).populate('assignedTo', 'name email').sort({ deadline: 1 }));
+  for (const key of ['status', 'assignedTo']) if (req.query[key]) filter[key] = String(req.query[key]);
+  const tasks = await Task.find(filter).populate('assignedTo', 'name email').sort({ deadline: 1 });
+  // effectivePriority is computed (not stored), so Mongo can't filter on it: filter here.
+  const wanted = String(req.query.priority ?? '');
+  res.json(wanted ? tasks.filter((t) => t.effectivePriority === wanted) : tasks);
 });
 
 router.post('/', admin, async (req, res) => {

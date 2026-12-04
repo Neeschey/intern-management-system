@@ -42,7 +42,7 @@ Login is rate limited: after 5 failed attempts for the same IP + email within 15
 ### Tasks (Tasks 3 & 4)
 | Method | Route | Who | Body | Returns |
 |---|---|---|---|---|
-| GET | `/api/tasks` | 👑 | — (optional `?status=&priority=&assignedTo=`) | all tasks, with intern names |
+| GET | `/api/tasks` | 👑 | — (optional `?status=&priority=&assignedTo=`) | all tasks, with intern names. Each task has a computed `effectivePriority` (see below); `?priority=` filters on that |
 | POST | `/api/tasks` | 👑 | `{ title, description, assignedTo, deadline, priority }` | the new task (status Pending) |
 | PUT | `/api/tasks/:id` | 👑 | fields to update, including `status`. When the body has `status`: new `Completed` while `reviewStatus` is `submitted` or `rejected` → `reviewStatus='approved'`, `feedback=''`. New `Pending` / `In Progress` while `reviewStatus` is `approved` → `reviewStatus='none'`, `feedback=''` | the updated task |
 | DELETE | `/api/tasks/:id` | 👑 | — | `{ message }` |
@@ -54,7 +54,7 @@ Login is rate limited: after 5 failed attempts for the same IP + email within 15
 ### Dashboard (Task 5)
 | Method | Route | Who | Returns |
 |---|---|---|---|
-| GET | `/api/dashboard/stats` | 👑 | `{ totalInterns, activeInterns, totalTasks, completedTasks, pendingTasks, inProgressTasks, awaitingReview }` |
+| GET | `/api/dashboard/stats` | 👑 | `{ totalInterns, activeInterns, totalTasks, completedTasks, pendingTasks, inProgressTasks, awaitingReview, overdueTasks }` |
 
 ## One request, start to finish
 
@@ -69,3 +69,14 @@ An admin clicks **Save** on the "Add intern" form:
 7. Mongoose hashes the password and saves the new user to MongoDB.
 8. The backend responds **201** with the new intern (no password).
 9. React adds the intern to the table.
+
+## Automatic priority (`effectivePriority`)
+
+Computed on every read, never stored, so extending a deadline lowers it again. The admin's `priority` is a floor: it is only ever raised, never lowered. Completed tasks keep their priority.
+Deadlines are dates only, so "time left" counts to the end of the due day minus a 3-hour buffer (aim to finish early).
+
+| Time left | Pending | In Progress |
+|---|---|---|
+| 24h or less / overdue | High | High |
+| 24-72h | High | at least Medium |
+| more | admin's priority | admin's priority |

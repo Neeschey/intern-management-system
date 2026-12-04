@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { ErrorText } from '../components/ui.jsx';
+import { card, ErrorText } from '../components/ui.jsx';
 
 const cards = [
   { key: 'totalInterns', label: 'Total interns' },
@@ -12,13 +12,107 @@ const cards = [
   { key: 'inProgressTasks', label: 'In progress' },
 ];
 
+// One neutral ramp, light to dark: statuses are an ordered progression, so darker = further along.
+const SERIES = [
+  { key: 'Completed', label: 'Completed', color: '#0a0a0a' },
+  { key: 'In Progress', label: 'In progress', color: '#525252' },
+  { key: 'Pending', label: 'Pending', color: '#a3a3a3' },
+]; // bottom to top of each column
+
+const localDay = (d) => new Date(d).toLocaleDateString('en-CA'); // YYYY-MM-DD in the viewer's timezone
+
+// shortcut: groups in the browser from GET /tasks (fine at this size); move to a database aggregation if tasks grow into the thousands.
+function lastSevenDays(tasks) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.now() - (6 - i) * 86400000);
+    const key = localDay(date);
+    const row = { key, date, label: i === 6 ? 'Today' : date.toLocaleDateString('en-GB', { weekday: 'short' }), Pending: 0, 'In Progress': 0, Completed: 0 };
+    for (const t of tasks) if (localDay(t.createdAt) === key) row[t.status]++;
+    row.total = row.Pending + row['In Progress'] + row.Completed;
+    return row;
+  });
+}
+
+// Top corners rounded (data end), flat at the bottom.
+const topRounded = (x, y, w, h) => {
+  const r = Math.min(4, h);
+  return `M${x},${y + h}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y + r}V${y + h}Z`;
+};
+
+function TasksChart({ days }) {
+  const [hover, setHover] = useState(null);
+  const W = 560, H = 230, L = 30, R = 8, T = 12, B = 30;
+  const slot = (W - L - R) / 7, barW = 24, plotH = H - T - B;
+  const top = Math.max(4, ...days.map((d) => d.total));
+  const yMax = top % 2 ? top + 1 : top;
+  const y = (v) => T + plotH - (v / yMax) * plotH;
+  const today = days[6];
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img"
+      aria-label={`Tasks assigned in the last 7 days, by status. Today: ${today.total} assigned, ${today.Completed} completed, ${today['In Progress']} in progress, ${today.Pending} pending.`}
+      onMouseLeave={() => setHover(null)}>
+      {[0, yMax / 2, yMax].map((v) => (
+        <g key={v}>
+          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e5e5e5" strokeWidth="1" />
+          <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#737373">{v}</text>
+        </g>
+      ))}
+      {days.map((d, i) => {
+        const cx = L + slot * i + slot / 2;
+        let acc = 0;
+        const segs = SERIES.filter((s) => d[s.key] > 0);
+        return (
+          <g key={d.key}>
+            {hover === i && <rect x={L + slot * i} y={T} width={slot} height={plotH} fill="#f5f5f5" />}
+            {segs.map((s, k) => {
+              const h = (d[s.key] / yMax) * plotH;
+              const yTop = y(0) - acc - h;
+              acc += h;
+              const isTop = k === segs.length - 1;
+              // 2px of surface color between stacked segments.
+              const segH = Math.max(h - (isTop ? 0 : 2), 1);
+              return isTop
+                ? <path key={s.key} d={topRounded(cx - barW / 2, yTop, barW, segH)} fill={s.color} />
+                : <rect key={s.key} x={cx - barW / 2} y={yTop + (h - segH)} width={barW} height={segH} fill={s.color} />;
+            })}
+            <text x={cx} y={H - 10} textAnchor="middle" fontSize="11" fill="#404040" fontWeight={i === 6 ? 700 : 400}>{d.label}</text>
+            {/* Wider than the bar, so it is easy to hover. */}
+            <rect x={L + slot * i} y={T} width={slot} height={plotH + B} fill="transparent" onMouseEnter={() => setHover(i)} />
+          </g>
+        );
+      })}
+      {hover !== null && (() => {
+        const d = days[hover];
+        const tx = Math.min(Math.max(L + slot * hover + slot / 2 - 72, L), W - R - 144);
+        return (
+          <g pointerEvents="none">
+            <rect x={tx} y={T} width="144" height="84" rx="4" fill="#fff" stroke="#d4d4d4" />
+            <text x={tx + 10} y={T + 18} fontSize="11" fontWeight="700" fill="#0a0a0a">{d.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</text>
+            <text x={tx + 10} y={T + 36} fontSize="11" fill="#404040">Assigned: {d.total}</text>
+            <text x={tx + 10} y={T + 52} fontSize="11" fill="#404040">Completed: {d.Completed}</text>
+            <text x={tx + 10} y={T + 68} fontSize="11" fill="#404040">In progress: {d['In Progress']} · Pending: {d.Pending}</text>
+          </g>
+        );
+      })()}
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
+  const [tasks, setTasks] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api.get('/dashboard/stats').then((r) => setStats(r.data)).catch((e) => setError(errMsg(e)));
+    api.get('/tasks').then((r) => setTasks(r.data)).catch((e) => setError(errMsg(e)));
   }, []);
+
+  const days = tasks ? lastSevenDays(tasks) : null;
+  const today = days?.[6];
+  const overdue = stats?.overdueTasks ?? 0;
+  const review = stats?.awaitingReview ?? 0;
 
   return (
     <div className="space-y-6">
@@ -26,17 +120,85 @@ export default function Dashboard() {
       <ErrorText>{error}</ErrorText>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {cards.map((c) => (
-          <div key={c.key} className="bg-white rounded-md border border-neutral-200 p-5">
+          <div key={c.key} className={`${card} p-5`}>
             <p className="text-sm text-neutral-500">{c.label}</p>
             <p className="text-3xl font-semibold mt-1">{stats ? stats[c.key] : '–'}</p>
           </div>
         ))}
       </div>
-      {stats?.awaitingReview > 0 && (
-        <Link to="/admin/tasks?review=1" className="block bg-lime border border-ink text-ink font-medium rounded-md p-4 hover:bg-ink hover:text-lime">
-          {stats.awaitingReview} submission{stats.awaitingReview > 1 ? 's' : ''} waiting for your review →
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link to="/admin/tasks?overdue=1" className={`${card} p-4 flex items-center justify-between`}>
+          <span>
+            <span className="block text-sm text-neutral-500">Overdue tasks</span>
+            <span className={`text-3xl font-semibold ${overdue ? 'text-red-700' : ''}`}>{stats ? overdue : '–'}</span>
+          </span>
+          <span className="text-sm font-medium">{overdue ? 'View overdue →' : 'All on time'}</span>
         </Link>
-      )}
+        {/* Lime = something is waiting for you to press. */}
+        <Link to="/admin/tasks?review=1"
+          className={review ? 'bg-lime border border-ink text-ink rounded-md p-4 flex items-center justify-between hover:bg-ink hover:text-lime transition' : `${card} p-4 flex items-center justify-between`}>
+          <span>
+            <span className={`block text-sm ${review ? '' : 'text-neutral-500'}`}>Waiting for your review</span>
+            <span className="text-3xl font-semibold">{stats ? review : '–'}</span>
+          </span>
+          <span className="text-sm font-medium">{review ? 'Review now →' : 'Nothing to review'}</span>
+        </Link>
+      </div>
+
+      <section className="bg-white rounded-md border border-neutral-200 p-5 space-y-4">
+        <div>
+          <h2 className="font-semibold">Tasks assigned</h2>
+          <p className="text-sm text-neutral-500">Last 7 days, by each task&apos;s current status.</p>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            ['Assigned today', today?.total],
+            ['Completed today', today?.Completed],
+            ['In progress today', today?.['In Progress']],
+            ['Pending today', today?.Pending],
+          ].map(([label, n]) => (
+            <div key={label} className="rounded-md bg-neutral-50 p-3">
+              <p className="text-xs text-neutral-500">{label}</p>
+              <p className="text-2xl font-semibold">{days ? n : '–'}</p>
+            </div>
+          ))}
+        </div>
+
+        {days && days.every((d) => d.total === 0) && <p className="text-center text-neutral-500 py-8">No tasks were assigned in the last 7 days.</p>}
+        {days && days.some((d) => d.total > 0) && (
+          <>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-neutral-700">
+              {SERIES.map((s) => (
+                <li key={s.key} className="flex items-center gap-2">
+                  <span className="inline-block w-3 h-3 rounded-sm" style={{ background: s.color }} aria-hidden="true" />
+                  {s.label}
+                </li>
+              ))}
+            </ul>
+            <TasksChart days={days} />
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">View as table</summary>
+              <div className="overflow-x-auto mt-2">
+                <table className="w-full text-left">
+                  <thead className="text-neutral-500">
+                    <tr><th className="py-1 pr-4 font-medium">Day</th><th className="pr-4 font-medium">Assigned</th><th className="pr-4 font-medium">Completed</th><th className="pr-4 font-medium">In progress</th><th className="font-medium">Pending</th></tr>
+                  </thead>
+                  <tbody>
+                    {days.map((d) => (
+                      <tr key={d.key} className="border-t border-neutral-100">
+                        <td className="py-1 pr-4">{d.label === 'Today' ? 'Today' : d.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
+                        <td className="pr-4">{d.total}</td><td className="pr-4">{d.Completed}</td><td className="pr-4">{d['In Progress']}</td><td>{d.Pending}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
+        )}
+      </section>
     </div>
   );
 }

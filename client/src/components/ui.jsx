@@ -6,6 +6,8 @@ const btn = 'px-3 py-1.5 rounded-md text-sm font-medium disabled:opacity-50';
 export const btnPrimary = `${btn} bg-lime text-ink border border-ink hover:bg-ink hover:text-lime`;
 export const btnGhost = `${btn} border border-neutral-300 bg-white hover:bg-neutral-50`;
 export const btnDanger = `${btn} text-red-700 hover:bg-red-50`;
+// Cards that lift on hover (dashboard tiles, intern stats).
+export const card = 'bg-white rounded-md border border-neutral-200 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:border-neutral-300 motion-reduce:transition-none motion-reduce:hover:transform-none';
 export const input = 'w-full border border-neutral-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ink';
 
 const colors = {
@@ -27,7 +29,20 @@ export function Badge({ children }) {
   return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colors[children] || 'bg-neutral-100'}`}>{children}</span>;
 }
 
-export const STATUSES = ['Pending', 'In Progress', 'Completed'];
+// The server raises a priority near the deadline (effectivePriority); show it, and say when it was raised.
+export function PriorityBadge({ task }) {
+  const shown = task.effectivePriority ?? task.priority;
+  return (
+    <>
+      <Badge>{shown}</Badge>
+      {shown !== task.priority && (
+        <span className="text-xs text-neutral-500" title={`Raised automatically because the deadline is close (set to ${task.priority})`}>↑ auto</span>
+      )}
+    </>
+  );
+}
+
+export const STATUSES =['Pending', 'In Progress', 'Completed'];
 export const PRIORITIES = ['Low', 'Medium', 'High'];
 
 // Deadlines are saved as midnight UTC, so a task is overdue only once its whole due day has passed.

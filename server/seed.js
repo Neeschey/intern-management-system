@@ -16,13 +16,14 @@ const [aarav, priya, rohan] = await User.create([
   { name: 'Rohan Verma', email: 'rohan@qubenix.ai', password: 'intern123', phone: '9876543212', department: 'Marketing', joiningDate: '2026-10-01', status: 'inactive' },
 ]);
 
+// createdAt is backdated on two tasks so the dashboard chart has more than one day.
 const days = (n) => new Date(Date.now() + n * 86400000);
 await Task.create([
-  { title: 'Build login page', description: 'React + Tailwind login form', assignedTo: aarav._id, deadline: days(3), priority: 'High' },
+  { title: 'Build login page', description: 'React + Tailwind login form', assignedTo: aarav._id, deadline: days(2), priority: 'Medium' }, // Pending + due soon: shows up as High (auto)
   { title: 'REST API for products', assignedTo: aarav._id, deadline: days(-1), priority: 'Medium', status: 'In Progress' },
-  { title: 'Design dashboard mockup', assignedTo: priya._id, deadline: days(5), priority: 'Low', status: 'In Progress',
+  { title: 'Design dashboard mockup', assignedTo: priya._id, deadline: days(5), priority: 'Low', status: 'In Progress', createdAt: days(-1),
     submission: { description: 'Figma file ready', docUrl: 'https://figma.com', submittedAt: new Date() }, reviewStatus: 'submitted' },
-  { title: 'Logo variations', assignedTo: priya._id, deadline: days(-4), priority: 'Medium', status: 'Completed', reviewStatus: 'approved', feedback: 'Great work' },
+  { title: 'Logo variations', assignedTo: priya._id, deadline: days(-4), priority: 'Medium', status: 'Completed', createdAt: days(-3), reviewStatus: 'approved', feedback: 'Great work' },
   { title: 'Social media plan', assignedTo: rohan._id, deadline: days(7), priority: 'Low' },
 ]);
 

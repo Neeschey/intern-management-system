@@ -16,7 +16,7 @@ HA="Authorization: Bearer $A"; HI="Authorization: Bearer $I"
 
 check "me returns no password" "$(j -H "$HA" $B/auth/me | grep -c password)" 0
 check "intern blocked from admin route -> 403" "$(code -H "$HI" $B/interns)" 403
-check "stats" "$(j -H "$HA" $B/dashboard/stats)" '{"totalInterns":3,"activeInterns":2,"totalTasks":5,"completedTasks":1,"pendingTasks":2,"inProgressTasks":2,"awaitingReview":1}'
+check "stats" "$(j -H "$HA" $B/dashboard/stats)" '{"totalInterns":3,"activeInterns":2,"totalTasks":5,"completedTasks":1,"pendingTasks":2,"inProgressTasks":2,"awaitingReview":1,"overdueTasks":1}'
 
 NEW=$(j -X POST -H "$HA" $B/interns -d '{"name":"Test User","email":"test@x.com","password":"secret1","department":"QA","role":"admin"}')
 NID=$(echo "$NEW" | node -pe 'JSON.parse(require("fs").readFileSync(0))._id')
@@ -32,7 +32,21 @@ T=$(j -X POST -H "$HA" $B/tasks -d "{\"title\":\"E2E task\",\"assignedTo\":\"$NI
 TID=$(echo "$T" | node -pe 'JSON.parse(require("fs").readFileSync(0))._id')
 check "create task populated" "$(echo "$T" | node -pe 'JSON.parse(require("fs").readFileSync(0)).assignedTo.name')" "Test User"
 check "task to non-intern -> 400" "$(code -X POST -H "$HA" $B/tasks -d '{"title":"x","assignedTo":"000000000000000000000000","deadline":"2026-12-31"}')" 400
-check "filter by priority" "$(j -H "$HA" "$B/tasks?priority=High" | node -pe 'JSON.parse(require("fs").readFileSync(0)).every(t=>t.priority==="High")')" true
+check "filter by priority uses the effective priority" "$(j -H "$HA" "$B/tasks?priority=High" | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.length>0&&r.every(t=>t.effectivePriority==="High")')" true
+
+# Auto priority: dates are relative to today, and +3 days is avoided (it sits on the 72h line).
+day() { node -pe "new Date(Date.now()+$1*864e5).toISOString().slice(0,10)"; }
+mk() { j -X POST -H "$HA" $B/tasks -d "{\"title\":\"P\",\"assignedTo\":\"$NID\",\"deadline\":\"$1\",\"priority\":\"$2\"}"; }
+field() { node -pe "JSON.parse(require('fs').readFileSync(0)).$1"; }
+check "auto priority: due today, pending, set Low -> High" "$(mk $(day 0) Low | field effectivePriority)" High
+check "auto priority: due in 2 days, pending, set Low -> High" "$(mk $(day 2) Low | field effectivePriority)" High
+P2=$(mk $(day 2) Low | field _id)
+check "auto priority: due in 2 days, in progress, set Low -> Medium" "$(j -X PUT -H "$HA" $B/tasks/$P2 -d '{"status":"In Progress"}' | field effectivePriority)" Medium
+check "auto priority: due in 10 days keeps the admin's Low" "$(mk $(day 10) Low | field effectivePriority)" Low
+check "auto priority never lowers the admin's High" "$(mk $(day 10) High | field effectivePriority)" High
+P0=$(mk $(day 0) Low | field _id)
+check "auto priority: a completed task keeps its priority" "$(j -X PUT -H "$HA" $B/tasks/$P0 -d '{"status":"Completed"}' | field effectivePriority)" Low
+check "auto priority is not stored" "$(j -H "$HA" $B/tasks/$P2 -X PUT -d '{"title":"P"}' | field priority)" Low
 
 check "aarav cannot start other's task -> 404" "$(code -X PATCH -H "$HI" $B/tasks/$TID/start)" 404
 AT=$(j -H "$HI" $B/tasks/mine | node -pe 'JSON.parse(require("fs").readFileSync(0)).find(t=>t.status==="Pending")._id')

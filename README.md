@@ -14,7 +14,8 @@ Architecture and design notes: [architecture/](architecture/README.md)
 - Admins approve (→ Completed) or reject with feedback (→ back to In Progress)
 - Change own password; login limited to 5 failed attempts per 15 minutes (429)
 - Admin can also set a task's status directly; the review state stays consistent
-- Dashboard: total/active interns, total/completed/pending/in-progress tasks, submissions awaiting review
+- Dashboard: total/active interns, total/completed/pending/in-progress tasks, submissions awaiting review, overdue tasks, and a 7-day chart of tasks assigned by status
+- Priority rises automatically as a deadline approaches (never lowers the admin's choice)
 
 ## Run locally
 

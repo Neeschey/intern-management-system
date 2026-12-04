@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
+import { Badge, PriorityBadge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
 
 const blank = { title: '', description: '', assignedTo: '', deadline: '', priority: 'Medium' };
 
@@ -45,6 +45,7 @@ function TaskForm({ initial, interns, onSaved, onClose }) {
             <select className={input} value={form.priority} onChange={set('priority')}>
               {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
             </select>
+            <span className="block text-xs text-neutral-500 mt-1">Raised automatically as the deadline gets close.</span>
           </Field>
         </div>
         <div className="flex justify-end gap-2 pt-2">
@@ -85,7 +86,7 @@ export default function Tasks() {
   const [params] = useSearchParams();
   const [tasks, setTasks] = useState(null);
   const [interns, setInterns] = useState([]);
-  const [filters, setFilters] = useState({ status: '', priority: '', assignedTo: '', review: params.get('review') ? 'submitted' : '' });
+  const [filters, setFilters] = useState({ status: '', priority: '', assignedTo: '', review: params.get('review') ? 'submitted' : '', overdue: params.get('overdue') ? 'overdue' : '' });
   const [editing, setEditing] = useState(null);
   const [reviewing, setReviewing] = useState(null);
   const [error, setError] = useState('');
@@ -94,7 +95,7 @@ export default function Tasks() {
   const load = () => setVersion((v) => v + 1);
 
   // The review filter is applied below in the browser. `stale` drops answers to filters that already changed.
-  const { review: _review, ...query } = filters;
+  const { review: _review, overdue: _overdue, ...query } = filters;
   useEffect(() => {
     let stale = false;
     api.get('/tasks', { params: query })
@@ -107,7 +108,7 @@ export default function Tasks() {
   const remove = (t) => confirm(`Delete task "${t.title}"?`) && api.delete(`/tasks/${t._id}`).then(load, (e) => setError(errMsg(e)));
 
   const setF = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
-  const shown = (tasks || []).filter((t) => !filters.review || t.reviewStatus === filters.review);
+  const shown = (tasks || []).filter((t) => (!filters.review || t.reviewStatus === filters.review) && (!filters.overdue || isOverdue(t)));
   const closeAndReload = () => { setEditing(null); setReviewing(null); load(); };
 
   return (
@@ -117,7 +118,7 @@ export default function Tasks() {
         <button className={btnPrimary} onClick={() => setEditing({})} disabled={!interns.length} title={interns.length ? undefined : 'Add an intern first'}>+ New task</button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
         <select className={input} value={filters.status} onChange={setF('status')} aria-label="Filter by status">
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s}>{s}</option>)}
@@ -136,6 +137,10 @@ export default function Tasks() {
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
         </select>
+        <select className={input} value={filters.overdue} onChange={setF('overdue')} aria-label="Filter by deadline">
+          <option value="">Any deadline</option>
+          <option value="overdue">Overdue only</option>
+        </select>
       </div>
       <ErrorText>{internsError}</ErrorText>
       <ErrorText>{error}</ErrorText>
@@ -149,7 +154,7 @@ export default function Tasks() {
               <p className="text-xs text-neutral-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}</p>
             </div>
             <div className="flex flex-wrap gap-1.5 items-center">
-              <Badge>{t.priority}</Badge>
+              <PriorityBadge task={t} />
               <Badge>{t.status}</Badge>
               {isOverdue(t) && <Badge>Overdue</Badge>}
               {t.reviewStatus !== 'none' && <Badge>{t.reviewStatus}</Badge>}
