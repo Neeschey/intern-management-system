@@ -13,11 +13,11 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <form onSubmit={submit} className="bg-white w-full max-w-sm rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+    <div className="min-h-screen bg-white flex items-center justify-center p-4">
+      <form onSubmit={submit} className="bg-white w-full max-w-sm rounded-md border border-neutral-200 p-6 space-y-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">Intern Management System</h1>
-          <p className="text-sm text-slate-500">Qubenix AI · Sign in to continue</p>
+          <h1 className="text-xl font-semibold text-ink">Intern Management System</h1>
+          <p className="text-sm text-neutral-500">Qubenix AI · Sign in to continue</p>
         </div>
         <ErrorText>{error}</ErrorText>
         <Field label="Email">

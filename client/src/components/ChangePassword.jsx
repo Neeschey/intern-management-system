@@ -20,7 +20,7 @@ export default function ChangePassword({ onClose }) {
     <Modal title="Change password" onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <ErrorText>{mismatch || error}</ErrorText>
-        {done && <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">Password updated</p>}
+        {done && <p className="text-sm text-ink bg-lime rounded-md px-3 py-2">Password updated</p>}
         <Field label="Current password">
           <input className={input} type="password" required autoComplete="current-password" value={form.current} onChange={set('current')} />
         </Field>

@@ -3,28 +3,28 @@ import { useEffect, useRef, useState } from 'react';
 import { errMsg } from '../api';
 
 const btn = 'px-3 py-1.5 rounded-md text-sm font-medium disabled:opacity-50';
-export const btnPrimary = `${btn} bg-indigo-600 text-white hover:bg-indigo-700`;
-export const btnGhost = `${btn} border border-slate-300 bg-white hover:bg-slate-50`;
-export const btnDanger = `${btn} text-red-600 hover:bg-red-50`;
-export const input = 'w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+export const btnPrimary = `${btn} bg-lime text-ink border border-ink hover:bg-ink hover:text-lime`;
+export const btnGhost = `${btn} border border-neutral-300 bg-white hover:bg-neutral-50`;
+export const btnDanger = `${btn} text-red-700 hover:bg-red-50`;
+export const input = 'w-full border border-neutral-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ink';
 
 const colors = {
-  Pending: 'bg-amber-100 text-amber-800',
-  'In Progress': 'bg-blue-100 text-blue-800',
-  Completed: 'bg-green-100 text-green-800',
-  High: 'bg-red-100 text-red-800',
-  Medium: 'bg-orange-100 text-orange-800',
-  Low: 'bg-slate-100 text-slate-700',
-  active: 'bg-green-100 text-green-800',
-  inactive: 'bg-slate-200 text-slate-600',
-  submitted: 'bg-purple-100 text-purple-800',
-  approved: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-800',
+  Pending: 'bg-white text-neutral-700 ring-1 ring-neutral-300',
+  'In Progress': 'bg-neutral-200 text-ink',
+  Completed: 'bg-ink text-white',
+  High: 'bg-white text-ink font-semibold ring-2 ring-ink',
+  Medium: 'bg-neutral-100 text-neutral-800',
+  Low: 'bg-neutral-100 text-neutral-700',
+  active: 'bg-neutral-100 text-ink',
+  inactive: 'bg-neutral-200 text-neutral-600',
+  submitted: 'bg-lime text-ink',
+  approved: 'bg-ink text-white',
+  rejected: 'bg-white text-red-700 ring-1 ring-red-300',
   Overdue: 'bg-red-600 text-white',
 };
 
 export function Badge({ children }) {
-  return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colors[children] || 'bg-slate-100'}`}>{children}</span>;
+  return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colors[children] || 'bg-neutral-100'}`}>{children}</span>;
 }
 
 export const STATUSES = ['Pending', 'In Progress', 'Completed'];
@@ -38,7 +38,7 @@ export const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : 
 export function Field({ label, children }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-slate-700 mb-1">{label}</span>
+      <span className="block text-sm font-medium text-neutral-700 mb-1">{label}</span>
       {children}
     </label>
   );
@@ -58,11 +58,11 @@ export function Modal({ title, onClose, children }) {
   }, []);
   return (
     <dialog ref={ref} onClose={onClose} onMouseDown={(e) => e.target === ref.current && onClose()} aria-label={title}
-      className="m-auto p-0 bg-white rounded-lg shadow-xl w-[calc(100%-2rem)] max-w-lg backdrop:bg-black/40">
+      className="m-auto p-0 bg-white rounded-md shadow-2xl w-[calc(100%-2rem)] max-w-lg backdrop:bg-black/40">
       <div className="max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-3 border-b">
           <h2 className="font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-700 text-xl" aria-label="Close">×</button>
+          <button onClick={onClose} className="text-neutral-500 hover:text-neutral-700 text-xl" aria-label="Close">×</button>
         </div>
         <div className="p-5">{children}</div>
       </div>
@@ -87,5 +87,5 @@ export function ErrorText({ children }) {
 }
 
 export function Empty({ children }) {
-  return <p className="text-center text-slate-500 py-10">{children}</p>;
+  return <p className="text-center text-neutral-500 py-10">{children}</p>;
 }

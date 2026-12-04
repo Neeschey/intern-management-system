@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+/* Black and white do 90% of the work. Lime goes only on the thing you should press or look at. */
+@theme {
+  --color-ink: #0a0a0a;
+  --color-lime: #c6f432;
+}
+
+@layer base {
+  body { -webkit-font-smoothing: antialiased; }
+  h1, h2 { letter-spacing: -0.02em; }
+}

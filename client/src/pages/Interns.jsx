@@ -69,9 +69,9 @@ export default function Interns() {
       </div>
       <ErrorText>{error}</ErrorText>
 
-      <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
+      <div className="bg-white rounded-md border border-neutral-200 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-slate-500">
+          <thead className="bg-neutral-50 text-left text-neutral-500">
             <tr>
               <th className="px-4 py-2 font-medium">Name</th>
               <th className="px-4 py-2 font-medium">Email</th>
@@ -84,8 +84,8 @@ export default function Interns() {
           </thead>
           <tbody>
             {shown.map((i) => (
-              <tr key={i._id} className="border-t border-slate-100">
-                <td className="px-4 py-2"><Link className="text-indigo-600 hover:underline" to={`/admin/interns/${i._id}`}>{i.name}</Link></td>
+              <tr key={i._id} className="border-t border-neutral-100">
+                <td className="px-4 py-2"><Link className="font-medium underline underline-offset-4 decoration-neutral-300 hover:decoration-ink" to={`/admin/interns/${i._id}`}>{i.name}</Link></td>
                 <td className="px-4 py-2">{i.email}</td>
                 <td className="px-4 py-2">{i.phone || '—'}</td>
                 <td className="px-4 py-2">{i.department || '—'}</td>

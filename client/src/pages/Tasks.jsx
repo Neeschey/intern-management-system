@@ -67,10 +67,10 @@ function ReviewModal({ task, onSaved, onClose }) {
     <Modal title={`Review: ${task.title}`} onClose={onClose}>
       <div className="space-y-4 text-sm">
         <ErrorText>{error}</ErrorText>
-        <p className="text-slate-500">Submitted by {task.assignedTo?.name} on {fmtDate(s.submittedAt)}</p>
-        {s.description && <p className="whitespace-pre-wrap bg-slate-50 rounded-md p-3">{s.description}</p>}
-        {s.githubUrl && <p>GitHub: <a className="text-indigo-600 underline break-all" href={s.githubUrl} target="_blank" rel="noreferrer">{s.githubUrl}</a></p>}
-        {s.docUrl && <p>Document: <a className="text-indigo-600 underline break-all" href={s.docUrl} target="_blank" rel="noreferrer">{s.docUrl}</a></p>}
+        <p className="text-neutral-500">Submitted by {task.assignedTo?.name} on {fmtDate(s.submittedAt)}</p>
+        {s.description && <p className="whitespace-pre-wrap bg-neutral-50 rounded-md p-3">{s.description}</p>}
+        {s.githubUrl && <p>GitHub: <a className="text-ink underline underline-offset-4 break-all" href={s.githubUrl} target="_blank" rel="noreferrer">{s.githubUrl}</a></p>}
+        {s.docUrl && <p>Document: <a className="text-ink underline underline-offset-4 break-all" href={s.docUrl} target="_blank" rel="noreferrer">{s.docUrl}</a></p>}
         <Field label="Feedback (optional)"><textarea className={input} rows={3} maxLength={1000} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></Field>
         <div className="flex flex-wrap justify-end gap-2">
           <button className={`${btnGhost} text-red-600`} disabled={busy} onClick={() => decide('rejected')}>Reject</button>
@@ -142,11 +142,11 @@ export default function Tasks() {
 
       <div className="space-y-2">
         {shown.map((t) => (
-          <div key={t._id} className="bg-white rounded-lg border border-slate-200 p-4 flex flex-wrap gap-3 items-start">
+          <div key={t._id} className="bg-white rounded-md border border-neutral-200 p-4 flex flex-wrap gap-3 items-start">
             <div className="flex-1 min-w-[220px] break-words">
               <p className="font-medium">{t.title}</p>
-              {t.description && <p className="text-sm text-slate-500 mt-0.5">{t.description}</p>}
-              <p className="text-xs text-slate-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}</p>
+              {t.description && <p className="text-sm text-neutral-500 mt-0.5">{t.description}</p>}
+              <p className="text-xs text-neutral-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}</p>
             </div>
             <div className="flex flex-wrap gap-1.5 items-center">
               <Badge>{t.priority}</Badge>
