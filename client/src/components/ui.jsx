@@ -48,14 +48,21 @@ export function Field({ label, children }) {
 // backdrop closes it (mousedown, not click), so drag-selecting text out of a field doesn't.
 export function Modal({ title, onClose, children }) {
   const ref = useRef(null);
-  useEffect(() => { if (!ref.current.open) ref.current.showModal(); }, []);
+  const opener = useRef(null);
+  // Unmounting a dialog doesn't restore focus, so hand it back to the opener ourselves (no .close(): its queued event would re-fire onClose).
+  // `??=` keeps the first opener: StrictMode remounts in dev, and by then focus is already inside the dialog.
+  useEffect(() => {
+    opener.current ??= document.activeElement;
+    if (!ref.current.open) ref.current.showModal();
+    return () => opener.current?.focus?.();
+  }, []);
   return (
     <dialog ref={ref} onClose={onClose} onMouseDown={(e) => e.target === ref.current && onClose()} aria-label={title}
       className="m-auto p-0 bg-white rounded-lg shadow-xl w-[calc(100%-2rem)] max-w-lg backdrop:bg-black/40">
       <div className="max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-3 border-b">
           <h2 className="font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl" aria-label="Close">×</button>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-700 text-xl" aria-label="Close">×</button>
         </div>
         <div className="p-5">{children}</div>
       </div>

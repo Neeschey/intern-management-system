@@ -13,6 +13,8 @@ if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
 }
 
 const app = express();
+// Behind Render's proxy req.ip is the proxy (the login limiter would lock everyone out); trust it only in production or clients could spoof X-Forwarded-For.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 

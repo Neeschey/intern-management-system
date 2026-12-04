@@ -8,7 +8,12 @@ router.use(auth, requireRole('admin'));
 
 // Only these fields can be set from a form; stops anyone sending role: 'admin'. Blank password = keep the old one.
 const FIELDS = ['name', 'email', 'password', 'phone', 'department', 'joiningDate', 'status'];
-const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined && !(f === 'password' && body[f] === '')).map((f) => [f, body[f]]));
+function pick(body) {
+  const out = {};
+  for (const f of FIELDS) if (body[f] !== undefined) out[f] = body[f];
+  if (out.password === '') delete out.password;
+  return out;
+}
 
 router.get('/', async (_req, res) => {
   res.json(await User.find({ role: 'intern' }).sort({ createdAt: -1 }));

@@ -20,14 +20,14 @@ export function InternForm({ initial, onSaved, onClose }) {
     <Modal title={editing ? 'Edit intern' : 'Add intern'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <ErrorText>{error}</ErrorText>
-        <Field label="Name"><input className={input} required value={form.name} onChange={set('name')} /></Field>
+        <Field label="Name"><input className={input} required maxLength={100} value={form.name} onChange={set('name')} /></Field>
         <Field label="Email"><input className={input} type="email" required value={form.email} onChange={set('email')} /></Field>
         <Field label={editing ? 'New password (leave blank to keep)' : 'Password (min 6)'}>
           <input className={input} type="password" minLength={6} required={!editing} value={form.password} onChange={set('password')} autoComplete="new-password" />
         </Field>
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Phone"><input className={input} type="tel" value={form.phone} onChange={set('phone')} /></Field>
-          <Field label="Department"><input className={input} value={form.department} onChange={set('department')} placeholder="Engineering" /></Field>
+          <Field label="Phone"><input className={input} type="tel" pattern="[0-9+\(\)\-\s]{7,20}" title="7-20 characters: digits, spaces, + ( ) -" value={form.phone} onChange={set('phone')} /></Field>
+          <Field label="Department"><input className={input} maxLength={60} value={form.department} onChange={set('department')} placeholder="Engineering" /></Field>
           <Field label="Joining date"><input className={input} type="date" value={form.joiningDate} onChange={set('joiningDate')} /></Field>
           <Field label="Status">
             <select className={input} value={form.status} onChange={set('status')}>
@@ -64,7 +64,7 @@ export default function Interns() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold mr-auto">Interns</h1>
-        <input className={`${input} max-w-xs`} placeholder="Search name, email, dept…" aria-label="Search interns" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className={`${input} sm:max-w-xs`} placeholder="Search name, email, dept…" aria-label="Search interns" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className={btnPrimary} onClick={() => setEditing({})}>+ Add intern</button>
       </div>
       <ErrorText>{error}</ErrorText>

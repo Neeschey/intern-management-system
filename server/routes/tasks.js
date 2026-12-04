@@ -8,17 +8,20 @@ router.use(auth);
 
 const admin = requireRole('admin');
 const intern = requireRole('intern');
-const FIELDS = ['title', 'description', 'assignedTo', 'deadline', 'priority']; // status changes only via start/submit/review
-const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+const FIELDS = ['title', 'description', 'assignedTo', 'deadline', 'priority'];
+// status is admin-editable on PUT only: new tasks always start Pending.
+function pick(body, fields = FIELDS) {
+  const out = {};
+  for (const f of fields) if (body[f] !== undefined) out[f] = body[f];
+  return out;
+}
 
 // Only allow real http(s) links, so a "javascript:" link can't run code when clicked.
 const isUrl = (s) => { try { return ['http:', 'https:'].includes(new URL(s).protocol); } catch { return false; } };
 
-async function checkIntern(id, res) {
-  if (id === undefined) return true;
-  const ok = typeof id === 'string' && (await User.exists({ _id: id, role: 'intern' })); // string only: blocks {"$ne": null}
-  if (!ok) res.status(400).json({ message: 'assignedTo must be an existing intern' });
-  return ok;
+async function validIntern(id) {
+  if (typeof id !== 'string') return false; // string only: blocks {"$ne": null}
+  return Boolean(await User.exists({ _id: id, role: 'intern' }));
 }
 
 // ---------- Intern routes (listed before /:id routes) ----------
@@ -36,7 +39,9 @@ router.patch('/:id/start', intern, async (req, res) => {
 });
 
 router.post('/:id/submit', intern, async (req, res) => {
-  const [description, githubUrl, docUrl] = ['description', 'githubUrl', 'docUrl'].map((k) => String(req.body[k] ?? '').trim());
+  const description = String(req.body.description ?? '').trim();
+  const githubUrl = String(req.body.githubUrl ?? '').trim();
+  const docUrl = String(req.body.docUrl ?? '').trim();
   if (!description && !githubUrl && !docUrl) {
     return res.status(400).json({ message: 'Add a description, GitHub URL or document link' });
   }
@@ -62,16 +67,31 @@ router.get('/', admin, async (req, res) => {
 });
 
 router.post('/', admin, async (req, res) => {
-  if (!(await checkIntern(req.body.assignedTo ?? null, res))) return;
+  if (!(await validIntern(req.body.assignedTo))) {
+    return res.status(400).json({ message: 'assignedTo must be an existing intern' });
+  }
   const task = await Task.create(pick(req.body));
   res.status(201).json(await task.populate('assignedTo', 'name email'));
 });
 
 router.put('/:id', admin, async (req, res) => {
-  if (!(await checkIntern(req.body.assignedTo, res))) return;
+  if (req.body.assignedTo !== undefined && !(await validIntern(req.body.assignedTo))) {
+    return res.status(400).json({ message: 'assignedTo must be an existing intern' });
+  }
   const task = await Task.findById(req.params.id);
   if (!task) return res.status(404).json({ message: 'Task not found' });
-  Object.assign(task, pick(req.body));
+  Object.assign(task, pick(req.body, [...FIELDS, 'status']));
+  // Keep reviewStatus in step with a manual status change, so there is no stale Review button.
+  if (req.body.status !== undefined) {
+    const done = task.status === 'Completed';
+    if (done && ['submitted', 'rejected'].includes(task.reviewStatus)) {
+      task.reviewStatus = 'approved';
+      task.feedback = '';
+    } else if (!done && task.reviewStatus === 'approved') {
+      task.reviewStatus = 'none';
+      task.feedback = '';
+    }
+  }
   await task.save();
   res.json(await task.populate('assignedTo', 'name email'));
 });

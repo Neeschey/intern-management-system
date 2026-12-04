@@ -17,7 +17,7 @@ function SubmitModal({ task, onSaved, onClose }) {
       <form onSubmit={submit} className="space-y-3">
         <ErrorText>{error}</ErrorText>
         <p className="text-sm text-slate-500">Fill in at least one.</p>
-        <Field label="What did you do?"><textarea className={input} rows={4} value={form.description} onChange={set('description')} /></Field>
+        <Field label="What did you do?"><textarea className={input} rows={4} maxLength={2000} value={form.description} onChange={set('description')} /></Field>
         <Field label="GitHub URL"><input className={input} type="url" placeholder="https://github.com/…" value={form.githubUrl} onChange={set('githubUrl')} /></Field>
         <Field label="Document link"><input className={input} type="url" placeholder="https://docs.google.com/…" value={form.docUrl} onChange={set('docUrl')} /></Field>
         <div className="flex justify-end gap-2 pt-2">
@@ -53,19 +53,19 @@ export default function MyTasks() {
         {(tasks || []).map((t) => (
           <div key={t._id} className="bg-white rounded-lg border border-slate-200 p-4 space-y-2">
             <div className="flex flex-wrap gap-2 items-center">
-              <p className="font-medium mr-auto">{t.title}</p>
+              <p className="font-medium mr-auto break-words min-w-0">{t.title}</p>
               <Badge>{t.priority}</Badge>
               <Badge>{t.status}</Badge>
               {isOverdue(t) && <Badge>Overdue</Badge>}
             </div>
-            {t.description && <p className="text-sm text-slate-600">{t.description}</p>}
+            {t.description && <p className="text-sm text-slate-600 break-words">{t.description}</p>}
             <p className="text-xs text-slate-500">Due {fmtDate(t.deadline)}</p>
 
             {t.reviewStatus === 'submitted' && <p className="text-sm text-purple-700">Submitted on {fmtDate(t.submission?.submittedAt)}, waiting for review.</p>}
             {t.reviewStatus === 'rejected' && <p className="text-sm text-red-700 bg-red-50 rounded-md p-2">Changes requested{t.feedback ? `: ${t.feedback}` : ''}</p>}
             {t.reviewStatus === 'approved' && <p className="text-sm text-green-700">Approved{t.feedback ? `: ${t.feedback}` : ''}</p>}
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {t.status === 'Pending' && <button className={btnGhost} onClick={() => start(t)}>Start task</button>}
               {t.status !== 'Completed' && (
                 <button className={btnPrimary} onClick={() => setSubmitting(t)}>

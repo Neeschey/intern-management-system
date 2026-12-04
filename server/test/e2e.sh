@@ -23,7 +23,8 @@ NID=$(echo "$NEW" | node -pe 'JSON.parse(require("fs").readFileSync(0))._id')
 check "create intern ignores role=admin" "$(echo "$NEW" | node -pe 'JSON.parse(require("fs").readFileSync(0)).role')" intern
 check "duplicate email -> 400" "$(code -X POST -H "$HA" $B/interns -d '{"name":"T","email":"test@x.com","password":"secret1"}')" 400
 check "short password -> 400" "$(code -X POST -H "$HA" $B/interns -d '{"name":"T","email":"t2@x.com","password":"1"}')" 400
-check "update intern" "$(j -X PUT -H "$HA" $B/interns/$NID -d '{"phone":"123"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).phone')" 123
+check "short phone -> 400" "$(code -X PUT -H "$HA" $B/interns/$NID -d '{"phone":"123"}')" 400
+check "update intern" "$(j -X PUT -H "$HA" $B/interns/$NID -d '{"phone":"9876500000"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).phone')" 9876500000
 TU=$(j -X POST $B/auth/login -d '{"email":"test@x.com","password":"secret1"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
 check "bad id -> 400" "$(code -H "$HA" $B/interns/notanid)" 400
 
@@ -44,6 +45,35 @@ check "review again without resubmit -> 400" "$(code -X PATCH -H "$HA" $B/tasks/
 j -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"added tests"}' >/dev/null
 check "approve" "$(j -X PATCH -H "$HA" $B/tasks/$AT/review -d '{"decision":"approved"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.status+"/"+r.reviewStatus')" "Completed/approved"
 check "submit on completed -> 400" "$(code -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"x"}')" 400
+
+S=$(j -X POST -H "$HA" $B/tasks -d "{\"title\":\"S\",\"assignedTo\":\"$NID\",\"deadline\":\"2026-12-31\",\"status\":\"Completed\"}")
+SID=$(echo "$S" | node -pe 'JSON.parse(require("fs").readFileSync(0))._id')
+check "new task ignores status in body" "$(echo "$S" | node -pe 'JSON.parse(require("fs").readFileSync(0)).status')" Pending
+j -X POST -H "Authorization: Bearer $TU" $B/tasks/$SID/submit -d '{"description":"first try"}' >/dev/null
+j -X PATCH -H "$HA" $B/tasks/$SID/review -d '{"decision":"rejected","feedback":"redo"}' >/dev/null
+check "admin completes a REJECTED task -> approved, feedback cleared" "$(j -X PUT -H "$HA" $B/tasks/$SID -d '{"status":"Completed"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.status+"/"+r.reviewStatus+"/"+(r.feedback||"")')" "Completed/approved/"
+check "admin reopens an approved task -> reviewStatus none" "$(j -X PUT -H "$HA" $B/tasks/$SID -d '{"status":"Pending"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.status+"/"+r.reviewStatus')" "Pending/none"
+check "editing a title does not touch status" "$(j -X PUT -H "$HA" $B/tasks/$SID -d '{"title":"S2"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.title+"/"+r.status')" "S2/Pending"
+SUB=$(j -H "$HA" $B/tasks | node -pe 'JSON.parse(require("fs").readFileSync(0)).find(t=>t.reviewStatus==="submitted")._id')
+check "admin completes submitted task -> approved" "$(j -X PUT -H "$HA" $B/tasks/$SUB -d '{"status":"Completed"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.status+"/"+r.reviewStatus')" "Completed/approved"
+check "bad status -> 400" "$(code -X PUT -H "$HA" $B/tasks/$SUB -d '{"status":"Done"}')" 400
+
+check "password: wrong current -> 400 (not 401: that would log the user out)" "$(code -X PATCH -H "Authorization: Bearer $TU" $B/auth/password -d '{"currentPassword":"nope","newPassword":"newsecret1"}')" 400
+check "password: too short -> 400" "$(code -X PATCH -H "Authorization: Bearer $TU" $B/auth/password -d '{"currentPassword":"secret1","newPassword":"123"}')" 400
+check "password: change ok -> 200" "$(code -X PATCH -H "Authorization: Bearer $TU" $B/auth/password -d '{"currentPassword":"secret1","newPassword":"newsecret1"}')" 200
+check "password: old one stops working -> 401" "$(code -X POST $B/auth/login -d '{"email":"test@x.com","password":"secret1"}')" 401
+check "password: new one works -> 200" "$(code -X POST $B/auth/login -d '{"email":"test@x.com","password":"newsecret1"}')" 200
+
+# A fresh email per run, because a locked key stays locked for 15 minutes.
+G="ghost-$(date +%s)@x.com"
+for n in 1 2 3 4 5; do L=$(code -X POST $B/auth/login -d "{\"email\":\"$G\",\"password\":\"bad\"}"); done
+check "5th failed login is still 401" "$L" 401
+check "6th failed login -> 429" "$(code -X POST $B/auth/login -d "{\"email\":\"$G\",\"password\":\"bad\"}")" 429
+# 8 guesses at the same moment: only 5 may get through to the password check.
+G2="race-$(date +%s)@x.com"; R=$(mktemp)
+for n in 1 2 3 4 5 6 7 8; do code -X POST $B/auth/login -d "{\"email\":\"$G2\",\"password\":\"bad\"}" >> $R & done; wait
+check "parallel guesses: exactly 3 of 8 blocked" "$(grep -o 429 $R | wc -l | tr -d " ")" 3; rm -f $R
+check "other accounts unaffected by the limiter" "$(code -X POST $B/auth/login -d '{"email":"admin@qubenix.ai","password":"admin123"}')" 200
 
 check "deactivated user's old token -> 401" "$(j -X PUT -H "$HA" $B/interns/$NID -d '{"status":"inactive"}' >/dev/null; code -H "Authorization: Bearer $TU" $B/auth/me)" 401
 check "delete intern" "$(code -X DELETE -H "$HA" $B/interns/$NID)" 200

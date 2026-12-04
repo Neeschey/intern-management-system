@@ -26,7 +26,7 @@ export default function InternDetail() {
         <div className="w-14 h-14 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl font-semibold">
           {intern.name[0]}
         </div>
-        <div className="flex-1 min-w-[200px] space-y-1">
+        <div className="flex-1 min-w-[200px] space-y-1 break-words">
           <h1 className="text-xl font-semibold">{intern.name} <Badge>{intern.status}</Badge></h1>
           <p className="text-sm text-slate-600">{intern.email} · {intern.phone || 'no phone'}</p>
           <p className="text-sm text-slate-600">{intern.department || 'No department'} · Joined {fmtDate(intern.joiningDate)}</p>
@@ -40,7 +40,7 @@ export default function InternDetail() {
         {!tasks.length && <Empty>No tasks assigned yet.</Empty>}
         {tasks.map((t) => (
           <div key={t._id} className="px-5 py-3 border-t border-slate-100 first:border-t-0 flex flex-wrap gap-2 items-center">
-            <span className="font-medium mr-auto">{t.title}</span>
+            <span className="font-medium mr-auto break-words min-w-0">{t.title}</span>
             <Badge>{t.priority}</Badge>
             <Badge>{t.status}</Badge>
             {isOverdue(t) && <Badge>Overdue</Badge>}

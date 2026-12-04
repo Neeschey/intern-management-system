@@ -56,6 +56,7 @@ The frontend also hides pages: `Protected` (in `App.jsx`) sends you to `/login` 
 | Add / edit / delete interns | ✅ | ❌ |
 | Create / assign / edit / delete tasks | ✅ | ❌ |
 | Review submissions | ✅ | ❌ |
+| Change own password | ✅ | ✅ |
 | See own tasks | — | ✅ |
 | Start a task, submit work | — | ✅ |
 
@@ -70,6 +71,8 @@ The first admin is created by a **seed script** (`npm run seed`). When the admin
                                                                             └──(admin: Approve)──► Completed
 ```
 The brief requires exactly 3 statuses: **Pending, In Progress, Completed**. We track "waiting for review" separately with `reviewStatus`, so we don't invent a 4th status.
+
+The admin can also set a status directly (task edit form, `PUT /api/tasks/:id`), for example to mark work Completed after seeing it in a meeting. Then `reviewStatus` is kept consistent: Completed on a submitted or rejected task becomes `approved`; reopening an approved task resets it to `none` and clears the feedback.
 
 ## 6. Folder layout
 
@@ -88,7 +91,7 @@ Task/
 │   └── src/
 │       ├── api.js         Axios instance that attaches the token
 │       ├── auth.jsx       login state (who is logged in)
-│       ├── components/    Layout.jsx, ui.jsx (buttons, Modal, Badge…)
+│       ├── components/    Layout.jsx, ui.jsx (buttons, Modal, Badge…), ChangePassword.jsx
 │       └── pages/         Login, Dashboard, Interns, InternDetail, Tasks, MyTasks
 └── README.md              submission README
 ```

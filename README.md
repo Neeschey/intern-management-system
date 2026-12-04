@@ -12,6 +12,8 @@ Architecture and design notes: [architecture/](architecture/README.md)
 - Tasks: assign to an intern, deadline, priority, status (Pending / In Progress / Completed), filters, overdue badge
 - Interns start tasks and submit a description, GitHub URL or document link
 - Admins approve (→ Completed) or reject with feedback (→ back to In Progress)
+- Change own password; login limited to 5 failed attempts per 15 minutes (429)
+- Admin can also set a task's status directly; the review state stays consistent
 - Dashboard: total/active interns, total/completed/pending/in-progress tasks, submissions awaiting review
 
 ## Run locally
@@ -38,6 +40,12 @@ npm run dev               # http://localhost:5173
 | Admin | admin@qubenix.ai | admin123 |
 | Intern | aarav@qubenix.ai | intern123 |
 | Intern | priya@qubenix.ai | intern123 |
+
+## Tests
+`cd server && npm run seed && npm test` runs 42 API checks against the running server (roles, validation, lifecycle, password change, login limiter). The seed wipes the database.
+
+## Known limits
+Old login tokens stay valid for up to 7 days after a password change. The login limiter is in memory (resets on restart, one server only). No `helmet` security headers yet.
 
 ## API
 See [architecture/api.md](architecture/api.md).

@@ -13,25 +13,32 @@ function TaskForm({ initial, interns, onSaved, onClose }) {
   const { busy, error, run } = useSave(onSaved);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  // The server only keeps the task fields it allows, so the whole form can be sent.
-  // Status is not editable here: it changes only through start / submit / review.
+  // The server only keeps the task fields it allows. Status is sent only if changed here, so a stale form can't revert an intern's Start.
   const submit = (e) => {
     e.preventDefault();
-    run(() => (editing ? api.put(`/tasks/${initial._id}`, form) : api.post('/tasks', form)));
+    const { status, ...rest } = form;
+    run(() => (editing ? api.put(`/tasks/${initial._id}`, status !== initial.status ? form : rest) : api.post('/tasks', form)));
   };
 
   return (
     <Modal title={editing ? 'Edit task' : 'New task'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <ErrorText>{error}</ErrorText>
-        <Field label="Title"><input className={input} required value={form.title} onChange={set('title')} /></Field>
-        <Field label="Description"><textarea className={input} rows={3} value={form.description} onChange={set('description')} /></Field>
+        <Field label="Title"><input className={input} required maxLength={120} value={form.title} onChange={set('title')} /></Field>
+        <Field label="Description"><textarea className={input} rows={3} maxLength={2000} value={form.description} onChange={set('description')} /></Field>
         <Field label="Assign to">
           <select className={input} required value={form.assignedTo} onChange={set('assignedTo')}>
             <option value="">Select intern…</option>
             {interns.map((i) => <option key={i._id} value={i._id}>{i.name}{i.status === 'inactive' ? ' (inactive)' : ''}</option>)}
           </select>
         </Field>
+        {editing && (
+          <Field label="Status">
+            <select className={input} value={form.status} onChange={set('status')}>
+              {STATUSES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </Field>
+        )}
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Deadline"><input className={input} type="date" required value={form.deadline} onChange={set('deadline')} /></Field>
           <Field label="Priority">
@@ -64,8 +71,8 @@ function ReviewModal({ task, onSaved, onClose }) {
         {s.description && <p className="whitespace-pre-wrap bg-slate-50 rounded-md p-3">{s.description}</p>}
         {s.githubUrl && <p>GitHub: <a className="text-indigo-600 underline break-all" href={s.githubUrl} target="_blank" rel="noreferrer">{s.githubUrl}</a></p>}
         {s.docUrl && <p>Document: <a className="text-indigo-600 underline break-all" href={s.docUrl} target="_blank" rel="noreferrer">{s.docUrl}</a></p>}
-        <Field label="Feedback (optional)"><textarea className={input} rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></Field>
-        <div className="flex justify-end gap-2">
+        <Field label="Feedback (optional)"><textarea className={input} rows={3} maxLength={1000} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></Field>
+        <div className="flex flex-wrap justify-end gap-2">
           <button className={`${btnGhost} text-red-600`} disabled={busy} onClick={() => decide('rejected')}>Reject</button>
           <button className={btnPrimary} disabled={busy} onClick={() => decide('approved')}>Approve</button>
         </div>
@@ -136,7 +143,7 @@ export default function Tasks() {
       <div className="space-y-2">
         {shown.map((t) => (
           <div key={t._id} className="bg-white rounded-lg border border-slate-200 p-4 flex flex-wrap gap-3 items-start">
-            <div className="flex-1 min-w-[220px]">
+            <div className="flex-1 min-w-[220px] break-words">
               <p className="font-medium">{t.title}</p>
               {t.description && <p className="text-sm text-slate-500 mt-0.5">{t.description}</p>}
               <p className="text-xs text-slate-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}</p>

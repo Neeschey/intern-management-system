@@ -26,6 +26,9 @@
 |---|---|---|---|---|
 | POST | `/api/auth/login` | 🔓 | `{ email, password }` | `{ token, user }` |
 | GET | `/api/auth/me` | 🔑 | — | the logged-in user (used when the page reloads) |
+| PATCH | `/api/auth/password` | 🔑 | `{ currentPassword, newPassword }` | 200 `{ message }`. 400 if `newPassword` is under 6 chars. 400 `Current password is wrong` if `currentPassword` is wrong (not 401: the frontend treats any 401 as an expired login) |
+
+Login is rate limited: after 5 failed attempts for the same IP + email within 15 minutes, `POST /api/auth/login` answers **429** `{ message }`. A successful login resets the count.
 
 ### Interns (Task 2)
 | Method | Route | Who | Body | Returns |
@@ -41,7 +44,7 @@
 |---|---|---|---|---|
 | GET | `/api/tasks` | 👑 | — (optional `?status=&priority=&assignedTo=`) | all tasks, with intern names |
 | POST | `/api/tasks` | 👑 | `{ title, description, assignedTo, deadline, priority }` | the new task (status Pending) |
-| PUT | `/api/tasks/:id` | 👑 | fields to update (not `status`: that only changes via start/submit/review) | the updated task |
+| PUT | `/api/tasks/:id` | 👑 | fields to update, including `status`. When the body has `status`: new `Completed` while `reviewStatus` is `submitted` or `rejected` → `reviewStatus='approved'`, `feedback=''`. New `Pending` / `In Progress` while `reviewStatus` is `approved` → `reviewStatus='none'`, `feedback=''` | the updated task |
 | DELETE | `/api/tasks/:id` | 👑 | — | `{ message }` |
 | PATCH | `/api/tasks/:id/review` | 👑 | `{ decision: 'approved' \| 'rejected', feedback }` | approve → Completed. Reject → stays In Progress, feedback saved |
 | GET | `/api/tasks/mine` | 🎓 | — | only my tasks |
@@ -62,7 +65,7 @@ An admin clicks **Save** on the "Add intern" form:
 3. Express receives `POST /api/interns`.
 4. `auth` middleware: is the token valid, and is the user still active? If not → **401**.
 5. `requireRole('admin')`: is the role admin? If not → **403**.
-6. The route checks the input: email valid? name present? If not → **400**.
+6. Mongoose validates the input (schema rules in `models/`: email format, phone, max lengths). A failure goes to the error handler in `index.js` → **400**.
 7. Mongoose hashes the password and saves the new user to MongoDB.
 8. The backend responds **201** with the new intern (no password).
 9. React adds the intern to the table.
