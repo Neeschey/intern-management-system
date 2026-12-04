@@ -87,8 +87,8 @@ export default function Interns() {
               <tr key={i._id} className="border-t border-neutral-100">
                 <td className="px-4 py-2"><Link className="font-medium underline underline-offset-4 decoration-neutral-300 hover:decoration-ink" to={`/admin/interns/${i._id}`}>{i.name}</Link></td>
                 <td className="px-4 py-2">{i.email}</td>
-                <td className="px-4 py-2">{i.phone || '—'}</td>
-                <td className="px-4 py-2">{i.department || '—'}</td>
+                <td className="px-4 py-2">{i.phone || '-'}</td>
+                <td className="px-4 py-2">{i.department || '-'}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{fmtDate(i.joiningDate)}</td>
                 <td className="px-4 py-2"><Badge>{i.status}</Badge></td>
                 <td className="px-4 py-2 text-right whitespace-nowrap">

@@ -28,34 +28,50 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4">
-      <form onSubmit={submit} className="bg-white w-full max-w-sm rounded-md border border-neutral-200 p-6 space-y-4">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Intern Management System</h1>
-          <p className="text-sm text-neutral-500">Qubenix AI · Sign in to continue</p>
+    <div className="min-h-[100dvh] grid lg:grid-cols-[1.1fr_1fr] bg-white">
+      {/* Brand side: black, with slow lime light. Decoration only, hidden from screen readers. */}
+      <section className="relative overflow-hidden bg-ink text-white flex flex-col justify-end p-8 lg:p-14 min-h-52">
+        <div aria-hidden="true" className="grid-fade absolute inset-0" />
+        <div aria-hidden="true" className="drift-a absolute -top-24 -left-16 w-96 h-96 rounded-full bg-lime/25 blur-3xl" />
+        <div aria-hidden="true" className="drift-b absolute bottom-0 right-0 w-80 h-80 rounded-full bg-lime/10 blur-3xl" />
+        <div className="relative max-w-xl space-y-4">
+          <p className="font-semibold tracking-tight">Qubenix IMS</p>
+          <h1 className="text-4xl lg:text-6xl font-semibold leading-[1.05] tracking-tighter">
+            Run the whole <span className="text-lime">internship</span> in one place.
+          </h1>
+          <p className="hidden sm:block text-neutral-400 max-w-[42ch]">Assign work, follow progress and review submissions without a spreadsheet.</p>
         </div>
-        <ErrorText>{error}</ErrorText>
-        {slow && <p className="text-sm text-neutral-600 bg-neutral-100 rounded-md px-3 py-2">Waking the server up. Free hosting sleeps when idle, so the first sign-in can take up to 30 seconds.</p>}
-        <Field label="Email">
-          <input className={input} type="email" required autoComplete="email" value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </Field>
-        <Field label="Password">
-          <input className={input} type="password" required autoComplete="current-password" value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </Field>
-        <button className={`${btnPrimary} w-full py-2`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        {DEMO && (
-          <div className="border-t border-neutral-200 pt-3 space-y-2">
-            <p className="text-xs text-neutral-500">Demo accounts: fills the form, then press Sign in.</p>
-            <div className="flex gap-2">
-              {DEMO_ACCOUNTS.map(([label, email, password]) => (
-                <button key={email} type="button" className="flex-1 border border-neutral-300 rounded-md px-3 py-1.5 text-sm hover:bg-neutral-50" onClick={() => setForm({ email, password })}>{label}</button>
-              ))}
-            </div>
+      </section>
+
+      <div className="flex items-center justify-center p-6">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+          <div>
+            <h2 className="text-2xl font-semibold">Sign in</h2>
+            <p className="text-sm text-neutral-500">Use the account your admin created for you.</p>
           </div>
-        )}
-      </form>
+          <ErrorText>{error}</ErrorText>
+          {slow && <p className="text-sm text-neutral-700 bg-neutral-100 rounded-md px-3 py-2">Waking the server up. Free hosting sleeps when idle, so the first sign-in can take up to 30 seconds.</p>}
+          <Field label="Email">
+            <input className={input} type="email" required autoComplete="email" value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </Field>
+          <Field label="Password">
+            <input className={input} type="password" required autoComplete="current-password" value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          </Field>
+          <button className={`${btnPrimary} w-full py-2`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          {DEMO && (
+            <div className="border-t border-neutral-200 pt-3 space-y-2">
+              <p className="text-xs text-neutral-500">Demo accounts: fills the form, then press Sign in.</p>
+              <div className="flex gap-2">
+                {DEMO_ACCOUNTS.map(([label, email, password]) => (
+                  <button key={email} type="button" className="flex-1 border border-neutral-300 rounded-md px-3 py-1.5 text-sm hover:bg-neutral-50" onClick={() => setForm({ email, password })}>{label}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
     </div>
   );
 }

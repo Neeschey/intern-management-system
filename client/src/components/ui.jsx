@@ -7,7 +7,7 @@ export const btnPrimary = `${btn} bg-lime text-ink border border-ink hover:bg-in
 export const btnGhost = `${btn} border border-neutral-300 bg-white hover:bg-neutral-50`;
 export const btnDanger = `${btn} text-red-700 hover:bg-red-50`;
 // Cards that lift on hover (dashboard tiles, intern stats).
-export const card = 'bg-white rounded-md border border-neutral-200 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:border-neutral-300 motion-reduce:transition-none motion-reduce:hover:transform-none';
+export const card = 'card-spot bg-white rounded-md border border-neutral-200 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:border-neutral-300 motion-reduce:transition-none motion-reduce:hover:transform-none';
 export const input = 'w-full border border-neutral-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ink';
 
 const colors = {
@@ -42,12 +42,23 @@ export function PriorityBadge({ task }) {
   );
 }
 
+// A figure that counts up (CSS only, see .count in index.css). The real number stays in the page for screen readers.
+export function Count({ value }) {
+  if (value == null) return '-';
+  return (
+    <>
+      <span className="sr-only">{value}</span>
+      <span key={value} aria-hidden="true" className="count" style={{ '--n': value }} />
+    </>
+  );
+}
+
 export const STATUSES =['Pending', 'In Progress', 'Completed'];
 export const PRIORITIES = ['Low', 'Medium', 'High'];
 
 // Deadlines are saved as midnight UTC, so a task is overdue only once its whole due day has passed.
 export const isOverdue = (t) => t.status !== 'Completed' && new Date(t.deadline).getTime() + 86400000 < Date.now();
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 export const fmtDateTime = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 // Finished by the end of the due day (same day rule as isOverdue). Undefined until the task is completed.
 export const finishedOnTime = (t) => (t.completedAt ? new Date(t.completedAt).getTime() <= new Date(t.deadline).getTime() + 86400000 : undefined);

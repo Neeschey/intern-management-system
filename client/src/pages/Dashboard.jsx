@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { card, ErrorText } from '../components/ui.jsx';
+import { card, Count, ErrorText } from '../components/ui.jsx';
 
 const cards = [
   { key: 'totalInterns', label: 'Total interns' },
@@ -73,8 +73,8 @@ function TasksChart({ days }) {
               // 2px of surface color between stacked segments.
               const segH = Math.max(h - (isTop ? 0 : 2), 1);
               return isTop
-                ? <path key={s.key} d={topRounded(cx - barW / 2, yTop, barW, segH)} fill={s.color} />
-                : <rect key={s.key} x={cx - barW / 2} y={yTop + (h - segH)} width={barW} height={segH} fill={s.color} />;
+                ? <path key={s.key} className="bar-grow" style={{ '--i': i }} d={topRounded(cx - barW / 2, yTop, barW, segH)} fill={s.color} />
+                : <rect key={s.key} className="bar-grow" style={{ '--i': i }} x={cx - barW / 2} y={yTop + (h - segH)} width={barW} height={segH} fill={s.color} />;
             })}
             <text x={cx} y={H - 10} textAnchor="middle" fontSize="11" fill="#404040" fontWeight={i === 6 ? 700 : 400}>{d.label}</text>
             {/* Wider than the bar, so it is easy to hover. */}
@@ -120,11 +120,11 @@ export default function Dashboard() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Dashboard</h1>
       <ErrorText>{error}</ErrorText>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {cards.map((c) => (
-          <div key={c.key} className={`${card} p-5`}>
+      <div className="stagger grid grid-cols-2 md:grid-cols-3 gap-4">
+        {cards.map((c, i) => (
+          <div key={c.key} style={{ '--i': i }} className={`${card} p-5`}>
             <p className="text-sm text-neutral-500">{c.label}</p>
-            <p className="text-3xl font-semibold mt-1">{stats ? stats[c.key] : '–'}</p>
+            <p className="text-3xl font-semibold mt-1"><Count value={stats?.[c.key]} /></p>
           </div>
         ))}
       </div>
@@ -133,7 +133,7 @@ export default function Dashboard() {
         <Link to="/admin/tasks?overdue=1" className={`${card} p-4 flex items-center justify-between`}>
           <span>
             <span className="block text-sm text-neutral-500">Overdue tasks</span>
-            <span className={`text-3xl font-semibold ${overdue ? 'text-red-700' : ''}`}>{stats ? overdue : '–'}</span>
+            <span className={`text-3xl font-semibold ${overdue ? 'text-red-700' : ''}`}><Count value={stats?.overdueTasks} /></span>
           </span>
           <span className="text-sm font-medium">{overdue ? 'View overdue →' : 'All on time'}</span>
         </Link>
@@ -142,7 +142,7 @@ export default function Dashboard() {
           className={review ? 'bg-lime border border-ink text-ink rounded-md p-4 flex items-center justify-between hover:bg-ink hover:text-lime transition' : `${card} p-4 flex items-center justify-between`}>
           <span>
             <span className={`block text-sm ${review ? '' : 'text-neutral-500'}`}>Waiting for your review</span>
-            <span className="text-3xl font-semibold">{stats ? review : '–'}</span>
+            <span className="text-3xl font-semibold"><Count value={stats?.awaitingReview} /></span>
           </span>
           <span className="text-sm font-medium">{review ? 'Review now →' : 'Nothing to review'}</span>
         </Link>
@@ -184,7 +184,7 @@ export default function Dashboard() {
           ].map(([label, n]) => (
             <div key={label} className="rounded-md bg-neutral-50 p-3">
               <p className="text-xs text-neutral-500">{label}</p>
-              <p className="text-2xl font-semibold">{days ? n : '–'}</p>
+              <p className="text-2xl font-semibold">{days ? n : '-'}</p>
             </div>
           ))}
         </div>

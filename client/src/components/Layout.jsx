@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import ChangePassword from './ChangePassword.jsx';
 
@@ -13,6 +13,19 @@ const internLinks = [{ to: '/intern', label: 'My Tasks', end: true }];
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const [pwOpen, setPwOpen] = useState(false);
+  const { pathname } = useLocation();
+  // Feeds the card light in index.css. Writes a CSS variable straight to the element, so React never re-renders on mouse move.
+  useEffect(() => {
+    const move = (e) => {
+      const el = e.target.closest?.('.card-spot');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    document.addEventListener('pointermove', move);
+    return () => document.removeEventListener('pointermove', move);
+  }, []);
   const links = user.role === 'admin' ? adminLinks : internLinks;
   return (
     <div className="min-h-screen bg-white text-ink">
@@ -35,7 +48,7 @@ export default function Layout({ children }) {
         </div>
       </header>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
-      <main className="max-w-6xl mx-auto px-4 py-6">{children}</main>
+      <main key={pathname} className="page-in max-w-6xl mx-auto px-4 py-6">{children}</main>
     </div>
   );
 }

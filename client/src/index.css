@@ -1,12 +1,56 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
 
 /* Black and white do 90% of the work. Lime goes only on the thing you should press or look at. */
 @theme {
   --color-ink: #0a0a0a;
   --color-lime: #c6f432;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   body { -webkit-font-smoothing: antialiased; }
-  h1, h2 { letter-spacing: -0.02em; }
+  h1, h2 { letter-spacing: -0.025em; }
+  ::selection { background: var(--color-lime); color: var(--color-ink); }
+}
+
+.count::after { content: counter(num); }
+.count { counter-reset: num var(--n); } /* final value; the animation below overrides it */
+
+/* ---- Motion. Each effect says what it tells the user; all of it is off for reduced-motion. ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* A new page fades up once, so a route change reads as "new screen". */
+  .page-in { animation: rise .45s cubic-bezier(.16, 1, .3, 1) both; }
+  /* Lists and tiles arrive in order (set --i on each item). */
+  .stagger > * { animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+  /* Numbers count up from 0, so a refreshed figure is noticed. Pure CSS, no timers. */
+  @property --num { syntax: "<integer>"; inherits: false; initial-value: 0; }
+  .count { animation: count-up .9s cubic-bezier(.16, 1, .3, 1) both; counter-reset: num var(--num); }
+  @keyframes count-up { from { --num: 0; } to { --num: var(--n); } }
+
+  /* Chart columns grow from the baseline: height is the data. */
+  .bar-grow { transform-box: fill-box; transform-origin: bottom; animation: grow .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+  @keyframes grow { from { transform: scaleY(0); } }
+
+  /* Login backdrop: slow drifting light, purely atmosphere behind the headline. */
+  .drift-a { animation: drift 18s ease-in-out infinite alternate; }
+  .drift-b { animation: drift 24s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { to { transform: translate(8%, 10%) scale(1.15); } }
+}
+
+/* Cards: a faint lime light follows the pointer (the pointer position is set in Layout.jsx). */
+.card-spot { position: relative; overflow: hidden; }
+.card-spot::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgb(198 244 50 / .22), transparent 70%);
+}
+.card-spot:hover::before { opacity: 1; }
+
+/* Login panel: faint grid that fades out toward the edges. */
+.grid-fade {
+  background-image: linear-gradient(rgb(255 255 255 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%);
 }

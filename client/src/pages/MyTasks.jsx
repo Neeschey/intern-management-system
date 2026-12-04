@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api, { errMsg } from '../api';
 import { useAuth } from '../auth.jsx';
-import { Badge, PriorityBadge, btnGhost, btnPrimary, card, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
+import { Badge, Count, PriorityBadge, btnGhost, btnPrimary, card, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
 
 // "Due today" / "Due in 3 days" / "2 days overdue". Same UTC-day rule as isOverdue in ui.jsx.
 function dueText(t) {
@@ -118,7 +118,7 @@ export default function MyTasks() {
         {STATUSES.map((s) => (
           <div key={s} className={`${card} p-4`}>
             <p className="text-xs sm:text-sm text-neutral-500">{s}</p>
-            <p className="text-2xl font-semibold mt-1">{tasks ? (tasks.filter((t) => t.status === s).length) : '–'}</p>
+            <p className="text-2xl font-semibold mt-1"><Count value={tasks && tasks.filter((t) => t.status === s).length} /></p>
           </div>
         ))}
       </div>
