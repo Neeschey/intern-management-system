@@ -49,10 +49,12 @@ npm run dev               # http://localhost:5173
 4. Back in Render, set `CLIENT_URL` to your Vercel URL (no trailing slash) and let it redeploy.
 5. **Demo data:** from your laptop, run `cd server && MONGO_URI='<atlas string>' npm run seed`. (The seed refuses to run when `NODE_ENV=production`, so it can't wipe a live database from Render.)
 
+6. **Optional demo buttons:** set `VITE_DEMO_LOGINS=true` on Vercel to show "Try as admin / intern" buttons on the login page.
+
 The free Render service sleeps when idle, so the first request after a pause takes about 30 seconds. Open the site before a demo.
 
 ## Tests
-`cd server && npm run seed && npm test` runs 42 API checks against the running server (roles, validation, lifecycle, password change, login limiter). The seed wipes the database.
+`cd server && npm run seed && npm test` runs 53 API checks against the running server (roles, validation, lifecycle, password change, login limiter). The seed wipes the database.
 
 ## Known limits
 Old login tokens stay valid for up to 7 days after a password change. The login limiter is in memory (resets on restart, one server only). No `helmet` security headers yet.
