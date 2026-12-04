@@ -1,0 +1,19 @@
+# Render Blueprint: creates the API web service from this repo.
+services:
+  - type: web
+    name: intern-ms-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI # paste your Atlas connection string in the Render dashboard
+        sync: false
+      - key: CLIENT_URL # your Vercel URL, no trailing slash
+        sync: false

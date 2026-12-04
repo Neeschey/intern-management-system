@@ -41,6 +41,15 @@ npm run dev               # http://localhost:5173
 | Intern | aarav@qubenix.ai | intern123 |
 | Intern | priya@qubenix.ai | intern123 |
 
+## Deploy (free tiers)
+1. **Database, MongoDB Atlas:** create a free M0 cluster and a database user. Under Network Access allow `0.0.0.0/0` (Render's IPs change). Copy the connection string and add a database name: `mongodb+srv://USER:PASS@cluster.mongodb.net/intern-ms`.
+2. **API, Render:** New → Blueprint → pick this repo (it reads [render.yaml](render.yaml)). Set `MONGO_URI` to the Atlas string. Leave `CLIENT_URL` for step 4. `JWT_SECRET` is generated for you.
+3. **Frontend, Vercel:** import the repo, set **Root Directory** to `client`, and add the env var `VITE_API_URL=https://<your-render-service>.onrender.com/api`. [client/vercel.json](client/vercel.json) makes page refreshes work.
+4. Back in Render, set `CLIENT_URL` to your Vercel URL (no trailing slash) and let it redeploy.
+5. **Demo data:** from your laptop, run `cd server && MONGO_URI='<atlas string>' npm run seed`. (The seed refuses to run when `NODE_ENV=production`, so it can't wipe a live database from Render.)
+
+The free Render service sleeps when idle, so the first request after a pause takes about 30 seconds. Open the site before a demo.
+
 ## Tests
 `cd server && npm run seed && npm test` runs 42 API checks against the running server (roles, validation, lifecycle, password change, login limiter). The seed wipes the database.
 
