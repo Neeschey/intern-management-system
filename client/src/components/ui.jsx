@@ -132,6 +132,23 @@ export function ErrorText({ children }) {
   return children ? <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{children}</p> : null;
 }
 
+// Grey placeholder bars in the shape of the content, shown while a list loads.
+export function Skeleton({ rows = 3, height = 'h-16' }) {
+  return (
+    <div className="space-y-2 p-2" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={`${height} rounded-md bg-neutral-100 animate-pulse motion-reduce:animate-none`} />
+      ))}
+    </div>
+  );
+}
+
+// First letters of a name in a small black circle.
+export function Avatar({ name, size = 'w-8 h-8 text-xs' }) {
+  const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  return <span aria-hidden="true" className={`${size} shrink-0 rounded-full bg-ink text-lime font-semibold inline-flex items-center justify-center`}>{initials}</span>;
+}
+
 export function Empty({ children }) {
   return <p className="text-center text-neutral-500 py-10">{children}</p>;
 }

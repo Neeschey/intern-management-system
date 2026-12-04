@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, Modal, toInputDate, useSave } from '../components/ui.jsx';
+import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, Modal, toInputDate, useSave, Skeleton, Avatar } from '../components/ui.jsx';
 
 const blank = { name: '', email: '', password: '', phone: '', department: '', joiningDate: '', status: 'active' };
 
@@ -71,25 +71,31 @@ export default function Interns() {
 
       <div className="bg-white rounded-md border border-neutral-200 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-neutral-500">
+          <thead className="bg-neutral-50 text-left text-neutral-500 whitespace-nowrap">
             <tr>
               <th className="px-4 py-2 font-medium">Name</th>
               <th className="px-4 py-2 font-medium">Email</th>
               <th className="px-4 py-2 font-medium">Phone</th>
               <th className="px-4 py-2 font-medium">Department</th>
               <th className="px-4 py-2 font-medium">Joined</th>
+              <th className="px-4 py-2 font-medium">Open tasks</th>
               <th className="px-4 py-2 font-medium">Status</th>
               <th className="px-4 py-2"></th>
             </tr>
           </thead>
           <tbody>
             {shown.map((i) => (
-              <tr key={i._id} className="border-t border-neutral-100">
-                <td className="px-4 py-2"><Link className="font-medium underline underline-offset-4 decoration-neutral-300 hover:decoration-ink" to={`/admin/interns/${i._id}`}>{i.name}</Link></td>
+              <tr key={i._id} className="border-t border-neutral-100 hover:bg-neutral-50">
+                <td className="px-4 py-2">
+                  <Link className="flex items-center gap-2 font-medium whitespace-nowrap hover:underline underline-offset-4" to={`/admin/interns/${i._id}`}>
+                    <Avatar name={i.name} />{i.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-2">{i.email}</td>
                 <td className="px-4 py-2">{i.phone || '-'}</td>
                 <td className="px-4 py-2">{i.department || '-'}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{fmtDate(i.joiningDate)}</td>
+                <td className="px-4 py-2 whitespace-nowrap">{i.openTasks ?? 0}{i.overdueTasks > 0 && <span className="text-red-700"> ({i.overdueTasks} late)</span>}</td>
                 <td className="px-4 py-2"><Badge>{i.status}</Badge></td>
                 <td className="px-4 py-2 text-right whitespace-nowrap">
                   <button className={btnGhost} onClick={() => setEditing(i)}>Edit</button>{' '}
@@ -100,7 +106,7 @@ export default function Interns() {
           </tbody>
         </table>
         {interns && !shown.length && <Empty>No interns found.</Empty>}
-        {!interns && !error && <Empty>Loading…</Empty>}
+        {!interns && !error && <Skeleton rows={3} height="h-10" />}
       </div>
 
       {editing && <InternForm initial={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}

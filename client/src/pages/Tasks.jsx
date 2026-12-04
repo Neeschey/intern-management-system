@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, PriorityBadge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
+import { Badge, Skeleton, PriorityBadge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
 
 const blank = { title: '', description: '', assignedTo: '', deadline: '', priority: 'Medium' };
 
@@ -103,7 +103,7 @@ export default function Tasks() {
       .catch((e) => stale || setError(errMsg(e)));
     return () => { stale = true; };
   }, [query.status, query.priority, query.assignedTo, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { api.get('/interns').then((r) => setInterns(r.data)).catch((e) => setInternsError(errMsg(e))); }, []);
+  useEffect(() => { api.get('/interns').then((r) => setInterns(r.data)).catch((e) => setInternsError(errMsg(e))); }, [version]); // counts change after a reassign
 
   const remove = (t) => confirm(`Delete task "${t.title}"?`) && api.delete(`/tasks/${t._id}`).then(load, (e) => setError(errMsg(e)));
 
@@ -113,6 +113,11 @@ export default function Tasks() {
   const helper = (t) => interns
     .filter((i) => i.status === 'active' && i._id !== (t.assignedTo?._id ?? t.assignedTo))
     .sort((a, b) => a.openTasks - b.openTasks)[0];
+
+  const reassign = (t, to) => confirm(`Move "${t.title}" to ${to.name}?`) &&
+    api.put(`/tasks/${t._id}`, { assignedTo: to._id }).then(load, (e) => setError(errMsg(e)));
+  // Left edge shows what needs attention: red = overdue, lime = waiting for your review.
+  const edge = (t) => (isOverdue(t) ? 'border-l-red-600' : t.reviewStatus === 'submitted' ? 'border-l-lime' : 'border-l-transparent');
 
   const closeAndReload = () => { setEditing(null); setReviewing(null); load(); };
 
@@ -150,16 +155,19 @@ export default function Tasks() {
       <ErrorText>{internsError}</ErrorText>
       <ErrorText>{error}</ErrorText>
 
-      <div className="space-y-2">
-        {shown.map((t) => (
-          <div key={t._id} className="bg-white rounded-md border border-neutral-200 p-4 flex flex-wrap gap-3 items-start">
+      <div className="stagger space-y-2">
+        {shown.map((t, i) => (
+          <div key={t._id} style={{ '--i': Math.min(i, 8) }} className={`bg-white rounded-md border border-neutral-200 border-l-4 ${edge(t)} p-4 flex flex-wrap gap-3 items-start`}>
             <div className="flex-1 min-w-[220px] break-words">
               <p className="font-medium">{t.title}</p>
               {t.description && <p className="text-sm text-neutral-500 mt-0.5">{t.description}</p>}
-              {isOverdue(t) && helper(t) && (
-                <p className="text-xs text-neutral-700 mt-1">Overdue. Idea: reassign to {helper(t).name}, who has the fewest open tasks ({helper(t).openTasks}).</p>
-              )}
               <p className="text-xs text-neutral-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}{t.startedAt && ` · Started ${fmtDateTime(t.startedAt)}`}</p>
+              {isOverdue(t) && helper(t) && (
+                <p className="text-xs text-neutral-700 mt-2 flex flex-wrap items-center gap-2">
+                  {helper(t).name} has the fewest open tasks ({helper(t).openTasks}).
+                  <button className="font-medium underline underline-offset-4 hover:text-ink" onClick={() => reassign(t, helper(t))}>Reassign to {helper(t).name.split(' ')[0]}</button>
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap gap-1.5 items-center">
               <PriorityBadge task={t} />
@@ -175,7 +183,7 @@ export default function Tasks() {
           </div>
         ))}
         {tasks && !shown.length && <Empty>No tasks match these filters.</Empty>}
-        {!tasks && !error && <Empty>Loading…</Empty>}
+        {!tasks && !error && <Skeleton rows={4} />}
       </div>
 
       {editing && <TaskForm initial={editing} interns={interns} onClose={() => setEditing(null)} onSaved={closeAndReload} />}

@@ -2,6 +2,7 @@
 
 Newest first. One line per change: date, what changed, why.
 
+- **2026-12-05**: Polish: loading skeletons instead of "Loading...", initials avatars, open-task column on the interns table, coloured left edge on tasks (red = overdue, lime = waiting for review), one-click "Reassign to <intern>" on overdue tasks (uses the existing `PUT /tasks/:id`).
 - **2026-12-05**: Look and feel pass: Geist font (self-hosted), split-screen login, pointer light on cards, count-up numbers, staggered tiles, chart bars that grow, route fade-in. All effects are CSS (no animation library) and switch off under reduced-motion. Replaced the template favicon. No server changes.
 - **2026-12-05**: Per-task timeline (created, started, submitted, finished) and on-time rate (finished by the end of the due day) on the intern detail page. `GET /interns` now also returns `openTasks` and `overdueTasks` per intern; used by the dashboard workload bars and a "reassign to the least-loaded intern" hint on overdue tasks. Login shows a "server is waking up" note after 4s; demo-account buttons appear in dev or when `VITE_DEMO_LOGINS=true`. `npm test`: 53 checks.
 - **2026-12-05**: Tasks now record `startedAt` (first time the status leaves Pending) and `completedAt` (cleared if reopened). Both are set in a Mongoose `pre('save')` hook, so every route gets them. Shown as "Started 4 Dec, 3:12 pm" on the intern, admin task and intern-detail views. `npm test`: 52 checks.

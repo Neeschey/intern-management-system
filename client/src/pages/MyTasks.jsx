@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api, { errMsg } from '../api';
 import { useAuth } from '../auth.jsx';
-import { Badge, Count, PriorityBadge, btnGhost, btnPrimary, card, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
+import { Badge, Count, Skeleton, PriorityBadge, btnGhost, btnPrimary, card, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
 
 // "Due today" / "Due in 3 days" / "2 days overdue". Same UTC-day rule as isOverdue in ui.jsx.
 function dueText(t) {
@@ -139,7 +139,7 @@ export default function MyTasks() {
       )}
 
       {tasks && !tasks.length && <Empty>No tasks assigned to you yet. Your admin will add some soon.</Empty>}
-      {!tasks && !error && <Empty>Loading…</Empty>}
+      {!tasks && !error && <Skeleton rows={2} height="h-28" />}
 
       {submitting && <SubmitModal task={submitting} onClose={() => setSubmitting(null)} onSaved={() => { setSubmitting(null); load(); }} />}
     </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, PriorityBadge, btnGhost, Empty, ErrorText, finishedOnTime, fmtDate, isOverdue, Timeline } from '../components/ui.jsx';
+import { Avatar, Badge, Skeleton, PriorityBadge, btnGhost, Empty, ErrorText, finishedOnTime, fmtDate, isOverdue, Timeline } from '../components/ui.jsx';
 import { InternForm } from './Interns.jsx';
 
 export default function InternDetail() {
@@ -14,7 +14,7 @@ export default function InternDetail() {
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <Empty>Loading…</Empty>;
+  if (!data) return <Skeleton rows={4} />;
   const { intern, tasks } = data;
   const done = tasks.filter((t) => t.status === 'Completed').length;
   const onTime = tasks.filter((t) => finishedOnTime(t) === true).length;
@@ -24,9 +24,7 @@ export default function InternDetail() {
       <Link to="/admin/interns" className="text-sm font-medium underline underline-offset-4 decoration-neutral-300 hover:decoration-ink">← All interns</Link>
 
       <div className="bg-white rounded-md border border-neutral-200 p-5 flex flex-wrap gap-6 items-start">
-        <div className="w-14 h-14 rounded-full bg-ink text-white flex items-center justify-center text-xl font-semibold">
-          {intern.name[0]}
-        </div>
+        <Avatar name={intern.name} size="w-14 h-14 text-lg" />
         <div className="flex-1 min-w-[200px] space-y-1 break-words">
           <h1 className="text-xl font-semibold">{intern.name} <Badge>{intern.status}</Badge></h1>
           <p className="text-sm text-neutral-600">{intern.email} · {intern.phone || 'no phone'}</p>
