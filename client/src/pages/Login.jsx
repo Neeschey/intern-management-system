@@ -29,7 +29,7 @@ export default function Login() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] bg-ink text-white overflow-hidden">
+    <div className="theme-fixed relative min-h-[100dvh] bg-ink text-white overflow-hidden">
       <TerrainBackground className="absolute inset-0 w-full h-full" />
       {/* Darkens the left side so the headline stays readable over the moving landscape. */}
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/30 to-transparent" />

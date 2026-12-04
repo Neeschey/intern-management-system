@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import ChangePassword from './ChangePassword.jsx';
+import { isDark, toggleTheme } from '../theme.js';
 
 const adminLinks = [
   { to: '/admin', label: 'Dashboard', end: true },
@@ -13,6 +14,7 @@ const internLinks = [{ to: '/intern', label: 'My Tasks', end: true }];
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const [pwOpen, setPwOpen] = useState(false);
+  const [dark, setDark] = useState(isDark);
   const { pathname } = useLocation();
   // Feeds the card light in index.css. Writes a CSS variable straight to the element, so React never re-renders on mouse move.
   useEffect(() => {
@@ -28,8 +30,8 @@ export default function Layout({ children }) {
   }, []);
   const links = user.role === 'admin' ? adminLinks : internLinks;
   return (
-    <div className="min-h-screen bg-white text-ink">
-      <header className="bg-ink text-white">
+    <div className="min-h-screen bg-white text-ink dark:bg-[#0b0b0b]">
+      <header className="theme-fixed bg-ink text-white">
         <div className="max-w-6xl mx-auto px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center gap-x-6 gap-y-1">
           <span className="font-bold tracking-tight text-white whitespace-nowrap">FOMO</span>
           <nav className="flex gap-1 overflow-x-auto order-last w-full sm:order-none sm:w-auto">
@@ -42,6 +44,12 @@ export default function Layout({ children }) {
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden sm:inline text-neutral-400">{user.name}</span>
+            {/* Theme switch: the knob slides and turns lime in dark mode. */}
+            <button role="switch" aria-checked={dark} aria-label="Dark mode" title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={(e) => { toggleTheme(e); setDark(!dark); }}
+              className="relative w-11 h-6 rounded-full border border-neutral-600 bg-neutral-800 transition-colors hover:border-neutral-400 shrink-0">
+              <span className={`absolute top-0.5 left-0.5 w-[18px] h-[18px] rounded-full transition-transform duration-500 ease-[cubic-bezier(.65,0,.25,1)] ${dark ? 'translate-x-5 bg-lime' : 'bg-white'}`} />
+            </button>
             <button onClick={() => setPwOpen(true)} className="text-neutral-300 hover:text-white whitespace-nowrap">Change password</button>
             <button onClick={logout} className="text-neutral-300 hover:text-white whitespace-nowrap">Log out</button>
           </div>

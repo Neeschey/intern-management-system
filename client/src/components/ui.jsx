@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { errMsg } from '../api';
 
 const btn = 'px-3 py-1.5 rounded-md text-sm font-medium disabled:opacity-50';
-export const btnPrimary = `${btn} bg-lime text-ink border border-ink hover:bg-ink hover:text-lime`;
+export const btnPrimary = `${btn} bg-lime text-coal border border-coal hover:bg-coal hover:text-lime`;
 export const btnGhost = `${btn} border border-neutral-300 bg-white hover:bg-neutral-50`;
 export const btnDanger = `${btn} text-red-700 hover:bg-red-50`;
 // Cards that lift on hover (dashboard tiles, intern stats).
@@ -19,10 +19,10 @@ const colors = {
   Low: 'bg-neutral-100 text-neutral-700',
   active: 'bg-neutral-100 text-ink',
   inactive: 'bg-neutral-200 text-neutral-600',
-  submitted: 'bg-lime text-ink',
+  submitted: 'bg-lime text-coal',
   approved: 'bg-ink text-white',
   rejected: 'bg-white text-red-700 ring-1 ring-red-300',
-  Overdue: 'bg-red-600 text-white',
+  Overdue: 'bg-red-600 text-snow',
 };
 
 export function Badge({ children }) {
@@ -146,7 +146,7 @@ export function Skeleton({ rows = 3, height = 'h-16' }) {
 // First letters of a name in a small black circle.
 export function Avatar({ name, size = 'w-8 h-8 text-xs' }) {
   const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  return <span aria-hidden="true" className={`${size} shrink-0 rounded-full bg-ink text-lime font-semibold inline-flex items-center justify-center`}>{initials}</span>;
+  return <span aria-hidden="true" className={`${size} shrink-0 rounded-full bg-coal text-lime font-semibold inline-flex items-center justify-center`}>{initials}</span>;
 }
 
 export function Empty({ children }) {

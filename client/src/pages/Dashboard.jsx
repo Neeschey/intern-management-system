@@ -14,9 +14,9 @@ const cards = [
 
 // One neutral ramp, light to dark: statuses are an ordered progression, so darker = further along.
 const SERIES = [
-  { key: 'Completed', label: 'Completed', color: '#0a0a0a' },
-  { key: 'In Progress', label: 'In progress', color: '#525252' },
-  { key: 'Pending', label: 'Pending', color: '#a3a3a3' },
+  { key: 'Completed', label: 'Completed', color: 'var(--color-ink)' },
+  { key: 'In Progress', label: 'In progress', color: 'var(--color-neutral-600)' },
+  { key: 'Pending', label: 'Pending', color: 'var(--color-neutral-400)' },
 ]; // bottom to top of each column
 
 const localDay = (d) => new Date(d).toLocaleDateString('en-CA'); // YYYY-MM-DD in the viewer's timezone
@@ -54,8 +54,8 @@ function TasksChart({ days }) {
       onMouseLeave={() => setHover(null)}>
       {[0, yMax / 2, yMax].map((v) => (
         <g key={v}>
-          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e5e5e5" strokeWidth="1" />
-          <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#737373">{v}</text>
+          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--color-neutral-200)" strokeWidth="1" />
+          <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-neutral-500)">{v}</text>
         </g>
       ))}
       {days.map((d, i) => {
@@ -64,7 +64,7 @@ function TasksChart({ days }) {
         const segs = SERIES.filter((s) => d[s.key] > 0);
         return (
           <g key={d.key}>
-            {hover === i && <rect x={L + slot * i} y={T} width={slot} height={plotH} fill="#f5f5f5" />}
+            {hover === i && <rect x={L + slot * i} y={T} width={slot} height={plotH} fill="var(--color-neutral-100)" />}
             {segs.map((s, k) => {
               const h = (d[s.key] / yMax) * plotH;
               const yTop = y(0) - acc - h;
@@ -76,7 +76,7 @@ function TasksChart({ days }) {
                 ? <path key={s.key} className="bar-grow" style={{ '--i': i }} d={topRounded(cx - barW / 2, yTop, barW, segH)} fill={s.color} />
                 : <rect key={s.key} className="bar-grow" style={{ '--i': i }} x={cx - barW / 2} y={yTop + (h - segH)} width={barW} height={segH} fill={s.color} />;
             })}
-            <text x={cx} y={H - 10} textAnchor="middle" fontSize="11" fill="#404040" fontWeight={i === 6 ? 700 : 400}>{d.label}</text>
+            <text x={cx} y={H - 10} textAnchor="middle" fontSize="11" fill="var(--color-neutral-700)" fontWeight={i === 6 ? 700 : 400}>{d.label}</text>
             {/* Wider than the bar, so it is easy to hover. */}
             <rect x={L + slot * i} y={T} width={slot} height={plotH + B} fill="transparent" onMouseEnter={() => setHover(i)} />
           </g>
@@ -87,11 +87,11 @@ function TasksChart({ days }) {
         const tx = Math.min(Math.max(L + slot * hover + slot / 2 - 72, L), W - R - 144);
         return (
           <g pointerEvents="none">
-            <rect x={tx} y={T} width="144" height="84" rx="4" fill="#fff" stroke="#d4d4d4" />
-            <text x={tx + 10} y={T + 18} fontSize="11" fontWeight="700" fill="#0a0a0a">{d.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</text>
-            <text x={tx + 10} y={T + 36} fontSize="11" fill="#404040">Assigned: {d.total}</text>
-            <text x={tx + 10} y={T + 52} fontSize="11" fill="#404040">Completed: {d.Completed}</text>
-            <text x={tx + 10} y={T + 68} fontSize="11" fill="#404040">In progress: {d['In Progress']} · Pending: {d.Pending}</text>
+            <rect x={tx} y={T} width="144" height="84" rx="4" fill="var(--color-white)" stroke="var(--color-neutral-300)" />
+            <text x={tx + 10} y={T + 18} fontSize="11" fontWeight="700" fill="var(--color-ink)">{d.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</text>
+            <text x={tx + 10} y={T + 36} fontSize="11" fill="var(--color-neutral-700)">Assigned: {d.total}</text>
+            <text x={tx + 10} y={T + 52} fontSize="11" fill="var(--color-neutral-700)">Completed: {d.Completed}</text>
+            <text x={tx + 10} y={T + 68} fontSize="11" fill="var(--color-neutral-700)">In progress: {d['In Progress']} · Pending: {d.Pending}</text>
           </g>
         );
       })()}
@@ -139,7 +139,7 @@ export default function Dashboard() {
         </Link>
         {/* Lime = something is waiting for you to press. */}
         <Link to="/admin/tasks?review=1"
-          className={review ? 'bg-lime border border-ink text-ink rounded-md p-4 flex items-center justify-between hover:bg-ink hover:text-lime transition' : `${card} p-4 flex items-center justify-between`}>
+          className={review ? 'bg-lime border border-coal text-coal rounded-md p-4 flex items-center justify-between hover:bg-coal hover:text-lime transition' : `${card} p-4 flex items-center justify-between`}>
           <span>
             <span className={`block text-sm ${review ? '' : 'text-neutral-500'}`}>Waiting for your review</span>
             <span className="text-3xl font-semibold"><Count value={stats?.awaitingReview} /></span>
@@ -151,7 +151,7 @@ export default function Dashboard() {
       <section className="bg-white rounded-md border border-neutral-200 p-5 space-y-3">
         <div>
           <h2 className="font-semibold">Workload</h2>
-          <p className="text-sm text-neutral-500">Open tasks per active intern. Dark part = overdue.</p>
+          <p className="text-sm text-neutral-500">Open tasks per active intern. Red part = overdue.</p>
         </div>
         {interns && !interns.some((i) => i.status === 'active') && <p className="text-sm text-neutral-500">No active interns.</p>}
         {(interns || []).filter((i) => i.status === 'active').map((i) => {
@@ -160,7 +160,7 @@ export default function Dashboard() {
             <Link key={i._id} to={`/admin/interns/${i._id}`} className="flex items-center gap-3 text-sm hover:underline underline-offset-4">
               <span className="w-32 truncate">{i.name}</span>
               <span className="flex-1 h-3 bg-neutral-100 rounded-sm flex overflow-hidden" role="img" aria-label={`${i.openTasks} open, ${i.overdueTasks} overdue`}>
-                <span className="bg-ink" style={{ width: `${(i.overdueTasks / most) * 100}%` }} />
+                <span className="bg-red-600" style={{ width: `${(i.overdueTasks / most) * 100}%` }} />
                 <span className="bg-neutral-400" style={{ width: `${((i.openTasks - i.overdueTasks) / most) * 100}%` }} />
               </span>
               <span className="w-24 text-right text-neutral-600">{i.openTasks} open{i.overdueTasks ? `, ${i.overdueTasks} late` : ''}</span>

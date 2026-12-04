@@ -6,7 +6,44 @@
   --color-ink: #0a0a0a;
   --color-lime: #c6f432;
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Fixed colours that never flip with the theme: text on lime, white on red. */
+  --color-coal: #0a0a0a;
+  --color-snow: #ffffff;
 }
+
+/* Dark mode: flip the neutral scale instead of adding dark: classes everywhere.
+   "white" becomes the card surface, "ink" becomes the text colour, greys swap ends. */
+@custom-variant dark (&:where(.dark, .dark *));
+.dark {
+  color-scheme: dark;
+  --color-white: #141414;
+  --color-ink: #ededed;
+  --color-neutral-50: #1b1b1b;
+  --color-neutral-100: #222222;
+  --color-neutral-200: #2c2c2c;
+  --color-neutral-300: #3a3a3a;
+  --color-neutral-400: #5c5c5c;
+  --color-neutral-500: #9b9b9b;
+  --color-neutral-600: #b3b3b3;
+  --color-neutral-700: #c9c9c9;
+  --color-neutral-800: #dddddd;
+  --color-red-50: #2a1414;
+  --color-red-300: #7f2d2d;
+  --color-red-600: #e5484d;
+  --color-red-700: #ff8a8a;
+}
+/* Parts that are dark in both themes (header, login) keep the light-theme values. */
+.dark .theme-fixed {
+  color-scheme: light;
+  --color-white: #fff; --color-ink: #0a0a0a;
+  --color-neutral-50: #fafafa; --color-neutral-100: #f5f5f5; --color-neutral-200: #e5e5e5; --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3; --color-neutral-500: #737373; --color-neutral-600: #525252; --color-neutral-700: #404040; --color-neutral-800: #262626;
+  --color-red-50: #fef2f2; --color-red-300: #fca5a5; --color-red-600: #dc2626; --color-red-700: #b91c1c;
+}
+
+/* Theme switch: the new theme spreads in through a wavy clip-path (see theme.js). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { clip-path: circle(0 at 0 0); } /* hidden until the JS animation takes over */
 
 @layer base {
   body { -webkit-font-smoothing: antialiased; }

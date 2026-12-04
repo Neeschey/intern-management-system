@@ -2,6 +2,7 @@
 
 Newest first. One line per change: date, what changed, why.
 
+- **2026-12-05**: Dark mode. Implemented by remapping the colour variables under `.dark` (white = surface, ink = text, greys flipped) instead of adding dark: classes everywhere; header and login keep fixed colours (`.theme-fixed`). Saved choice, else the system setting, applied before first paint. Toggle switch in the header; the new theme spreads from it with a wavy ink edge (View Transitions + animated clip-path, `theme.js`). Logo intro now plays on every load. Workload overdue segment is red.
 - **2026-12-05**: Brand renamed to FOMO. Logo intro in `index.html` (plain HTML/CSS so it shows while JS loads; once per tab session; skipped for reduced motion). Login is now one full-screen scene over a 3D landscape drawn with a small WebGL shader (`TerrainBackground.jsx`, no library; CSS gradient fallback; still frame for reduced motion).
 - **2026-12-05**: Polish: loading skeletons instead of "Loading...", initials avatars, open-task column on the interns table, coloured left edge on tasks (red = overdue, lime = waiting for review), one-click "Reassign to <intern>" on overdue tasks (uses the existing `PUT /tasks/:id`).
 - **2026-12-05**: Look and feel pass: Geist font (self-hosted), split-screen login, pointer light on cards, count-up numbers, staggered tiles, chart bars that grow, route fade-in. All effects are CSS (no animation library) and switch off under reduced-motion. Replaced the template favicon. No server changes.
