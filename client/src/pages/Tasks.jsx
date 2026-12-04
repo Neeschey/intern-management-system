@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import api, { errMsg } from '../api';
+import { Badge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, toInputDate } from '../components/ui.jsx';
+
+const blank = { title: '', description: '', assignedTo: '', deadline: '', priority: 'Medium', status: 'Pending' };
+
+function TaskForm({ initial, interns, onSaved, onClose }) {
+  const editing = !!initial?._id;
+  const [form, setForm] = useState(editing
+    ? { ...blank, ...initial, assignedTo: initial.assignedTo?._id || '', deadline: toInputDate(initial.deadline) }
+    : blank);
+  const [error, setError] = useState('');
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const body = { title: form.title, description: form.description, assignedTo: form.assignedTo, deadline: form.deadline, priority: form.priority, status: form.status };
+    try {
+      const { data } = editing ? await api.put(`/tasks/${initial._id}`, body) : await api.post('/tasks', body);
+      onSaved(data);
+    } catch (err) {
+      setError(errMsg(err));
+    }
+  };
+
+  return (
+    <Modal title={editing ? 'Edit task' : 'New task'} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        <ErrorText>{error}</ErrorText>
+        <Field label="Title"><input className={input} required value={form.title} onChange={set('title')} /></Field>
+        <Field label="Description"><textarea className={input} rows={3} value={form.description} onChange={set('description')} /></Field>
+        <Field label="Assign to">
+          <select className={input} required value={form.assignedTo} onChange={set('assignedTo')}>
+            <option value="">Select intern…</option>
+            {interns.map((i) => <option key={i._id} value={i._id}>{i.name}{i.status === 'inactive' ? ' (inactive)' : ''}</option>)}
+          </select>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Deadline"><input className={input} type="date" required value={form.deadline} onChange={set('deadline')} /></Field>
+          <Field label="Priority">
+            <select className={input} value={form.priority} onChange={set('priority')}>
+              {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
+            </select>
+          </Field>
+          {editing && (
+            <Field label="Status">
+              <select className={input} value={form.status} onChange={set('status')}>
+                {['Pending', 'In Progress', 'Completed'].map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+          )}
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
+          <button className={btnPrimary}>{editing ? 'Save' : 'Create task'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ReviewModal({ task, onSaved, onClose }) {
+  const [feedback, setFeedback] = useState(task.feedback || '');
+  const [error, setError] = useState('');
+  const s = task.submission || {};
+
+  const decide = async (decision) => {
+    try {
+      const { data } = await api.patch(`/tasks/${task._id}/review`, { decision, feedback });
+      onSaved(data);
+    } catch (err) {
+      setError(errMsg(err));
+    }
+  };
+
+  return (
+    <Modal title={`Review: ${task.title}`} onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        <ErrorText>{error}</ErrorText>
+        <p className="text-slate-500">Submitted by {task.assignedTo?.name} on {fmtDate(s.submittedAt)}</p>
+        {s.description && <p className="whitespace-pre-wrap bg-slate-50 rounded-md p-3">{s.description}</p>}
+        {s.githubUrl && <p>GitHub: <a className="text-indigo-600 underline break-all" href={s.githubUrl} target="_blank" rel="noreferrer">{s.githubUrl}</a></p>}
+        {s.docUrl && <p>Document: <a className="text-indigo-600 underline break-all" href={s.docUrl} target="_blank" rel="noreferrer">{s.docUrl}</a></p>}
+        <Field label="Feedback (optional)"><textarea className={input} rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></Field>
+        <div className="flex justify-end gap-2">
+          <button className={`${btnGhost} text-red-600`} onClick={() => decide('rejected')}>Reject</button>
+          <button className={btnPrimary} onClick={() => decide('approved')}>Approve</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export default function Tasks() {
+  const [params] = useSearchParams();
+  const [tasks, setTasks] = useState(null);
+  const [interns, setInterns] = useState([]);
+  const [filters, setFilters] = useState({ status: '', priority: '', assignedTo: '', review: params.get('review') ? 'submitted' : '' });
+  const [editing, setEditing] = useState(null);
+  const [reviewing, setReviewing] = useState(null);
+  const [error, setError] = useState('');
+
+  const load = () => {
+    const query = { status: filters.status, priority: filters.priority, assignedTo: filters.assignedTo };
+    api.get('/tasks', { params: query }).then((r) => setTasks(r.data)).catch((e) => setError(errMsg(e)));
+  };
+  useEffect(() => { load(); }, [filters.status, filters.priority, filters.assignedTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.get('/interns').then((r) => setInterns(r.data)).catch(() => {}); }, []);
+
+  const remove = async (t) => {
+    if (!confirm(`Delete task "${t.title}"?`)) return;
+    try {
+      await api.delete(`/tasks/${t._id}`);
+      load();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+  };
+
+  const setF = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
+  const shown = (tasks || []).filter((t) => !filters.review || t.reviewStatus === filters.review);
+  const closeAndReload = () => { setEditing(null); setReviewing(null); load(); };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold mr-auto">Tasks</h1>
+        <button className={btnPrimary} onClick={() => setEditing({})} disabled={!interns.length}>+ New task</button>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <select className={input} value={filters.status} onChange={setF('status')} aria-label="Filter by status">
+          <option value="">All statuses</option>
+          {['Pending', 'In Progress', 'Completed'].map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <select className={input} value={filters.priority} onChange={setF('priority')} aria-label="Filter by priority">
+          <option value="">All priorities</option>
+          {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
+        </select>
+        <select className={input} value={filters.assignedTo} onChange={setF('assignedTo')} aria-label="Filter by intern">
+          <option value="">All interns</option>
+          {interns.map((i) => <option key={i._id} value={i._id}>{i.name}</option>)}
+        </select>
+        <select className={input} value={filters.review} onChange={setF('review')} aria-label="Filter by review">
+          <option value="">Any review state</option>
+          <option value="submitted">Awaiting review</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <ErrorText>{error}</ErrorText>
+
+      <div className="space-y-2">
+        {shown.map((t) => (
+          <div key={t._id} className="bg-white rounded-lg border border-slate-200 p-4 flex flex-wrap gap-3 items-start">
+            <div className="flex-1 min-w-[220px]">
+              <p className="font-medium">{t.title}</p>
+              {t.description && <p className="text-sm text-slate-500 mt-0.5">{t.description}</p>}
+              <p className="text-xs text-slate-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5 items-center">
+              <Badge>{t.priority}</Badge>
+              <Badge>{t.status}</Badge>
+              {isOverdue(t) && <Badge>Overdue</Badge>}
+              {t.reviewStatus !== 'none' && <Badge>{t.reviewStatus}</Badge>}
+            </div>
+            <div className="flex gap-1 w-full sm:w-auto justify-end">
+              {t.reviewStatus === 'submitted' && <button className={btnPrimary} onClick={() => setReviewing(t)}>Review</button>}
+              <button className={btnGhost} onClick={() => setEditing(t)}>Edit</button>
+              <button className={btnDanger} onClick={() => remove(t)}>Delete</button>
+            </div>
+          </div>
+        ))}
+        {tasks && !shown.length && <Empty>No tasks match these filters.</Empty>}
+        {!tasks && !error && <Empty>Loading…</Empty>}
+      </div>
+
+      {editing && <TaskForm initial={editing} interns={interns} onClose={() => setEditing(null)} onSaved={closeAndReload} />}
+      {reviewing && <ReviewModal task={reviewing} onClose={() => setReviewing(null)} onSaved={closeAndReload} />}
+    </div>
+  );
+}

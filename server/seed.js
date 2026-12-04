@@ -1,0 +1,29 @@
+// Wipes the database and creates demo data: 1 admin, 3 interns, 5 tasks.
+import 'dotenv/config';
+import mongoose from 'mongoose';
+import User from './models/User.js';
+import Task from './models/Task.js';
+
+await mongoose.connect(process.env.MONGO_URI);
+await Promise.all([User.deleteMany(), Task.deleteMany()]);
+
+await User.create({ name: 'Admin', email: 'admin@qubenix.ai', password: 'admin123', role: 'admin' });
+
+const [aarav, priya, rohan] = await User.create([
+  { name: 'Aarav Sharma', email: 'aarav@qubenix.ai', password: 'intern123', phone: '9876543210', department: 'Engineering', joiningDate: '2026-11-01' },
+  { name: 'Priya Patel', email: 'priya@qubenix.ai', password: 'intern123', phone: '9876543211', department: 'Design', joiningDate: '2026-11-15' },
+  { name: 'Rohan Verma', email: 'rohan@qubenix.ai', password: 'intern123', phone: '9876543212', department: 'Marketing', joiningDate: '2026-10-01', status: 'inactive' },
+]);
+
+const days = (n) => new Date(Date.now() + n * 86400000);
+await Task.create([
+  { title: 'Build login page', description: 'React + Tailwind login form', assignedTo: aarav._id, deadline: days(3), priority: 'High' },
+  { title: 'REST API for products', assignedTo: aarav._id, deadline: days(-1), priority: 'Medium', status: 'In Progress' },
+  { title: 'Design dashboard mockup', assignedTo: priya._id, deadline: days(5), priority: 'Low', status: 'In Progress',
+    submission: { description: 'Figma file ready', docUrl: 'https://figma.com', submittedAt: new Date() }, reviewStatus: 'submitted' },
+  { title: 'Logo variations', assignedTo: priya._id, deadline: days(-4), priority: 'Medium', status: 'Completed', reviewStatus: 'approved', feedback: 'Great work' },
+  { title: 'Social media plan', assignedTo: rohan._id, deadline: days(7), priority: 'Low' },
+]);
+
+console.log('Seeded. Admin: admin@qubenix.ai / admin123 · Interns: aarav|priya|rohan@qubenix.ai / intern123');
+await mongoose.disconnect();
