@@ -48,9 +48,12 @@ P0=$(mk $(day 0) Low | field _id)
 check "auto priority: a completed task keeps its priority" "$(j -X PUT -H "$HA" $B/tasks/$P0 -d '{"status":"Completed"}' | field effectivePriority)" Low
 check "auto priority is not stored" "$(j -H "$HA" $B/tasks/$P2 -X PUT -d '{"title":"P"}' | field priority)" Low
 
+check "interns list carries workload counts" "$(j -H "$HA" $B/interns | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.every(i=>Number.isInteger(i.openTasks)&&Number.isInteger(i.overdueTasks))')" true
 check "aarav cannot start other's task -> 404" "$(code -X PATCH -H "$HI" $B/tasks/$TID/start)" 404
 AT=$(j -H "$HI" $B/tasks/mine | node -pe 'JSON.parse(require("fs").readFileSync(0)).find(t=>t.status==="Pending")._id')
 check "aarav starts own task" "$(j -X PATCH -H "$HI" $B/tasks/$AT/start | node -pe 'JSON.parse(require("fs").readFileSync(0)).status')" "In Progress"
+T1=$(j -H "$HI" $B/tasks/mine | node -pe 'r=JSON.parse(require("fs").readFileSync(0)).find(t=>t._id=="'$AT'");r.startedAt?"set":"missing"')
+check "start stamps startedAt" "$T1" set
 check "empty submit -> 400" "$(code -X POST -H "$HI" $B/tasks/$AT/submit -d '{}')" 400
 check "javascript: url -> 400" "$(code -X POST -H "$HI" $B/tasks/$AT/submit -d '{"githubUrl":"javascript:alert(1)"}')" 400
 check "submit" "$(j -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"done","githubUrl":"https://github.com/a/b"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).reviewStatus')" submitted
@@ -58,6 +61,9 @@ check "reject" "$(j -X PATCH -H "$HA" $B/tasks/$AT/review -d '{"decision":"rejec
 check "review again without resubmit -> 400" "$(code -X PATCH -H "$HA" $B/tasks/$AT/review -d '{"decision":"approved"}')" 400
 j -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"added tests"}' >/dev/null
 check "approve" "$(j -X PATCH -H "$HA" $B/tasks/$AT/review -d '{"decision":"approved"}' | node -pe 'r=JSON.parse(require("fs").readFileSync(0));r.status+"/"+r.reviewStatus')" "Completed/approved"
+T2=$(j -H "$HI" $B/tasks/mine | node -pe 'r=JSON.parse(require("fs").readFileSync(0)).find(t=>t._id=="'$AT'");(r.startedAt&&r.completedAt&&r.startedAt<=r.completedAt)?"ok":"bad"')
+check "approve stamps completedAt after startedAt" "$T2" ok
+check "admin-completed task gets completedAt" "$(j -H "$HA" $B/tasks | node -pe 'r=JSON.parse(require("fs").readFileSync(0)).find(t=>t._id=="'$P0'");r.completedAt?"set":"missing"')" set
 check "submit on completed -> 400" "$(code -X POST -H "$HI" $B/tasks/$AT/submit -d '{"description":"x"}')" 400
 
 S=$(j -X POST -H "$HA" $B/tasks -d "{\"title\":\"S\",\"assignedTo\":\"$NID\",\"deadline\":\"2026-12-31\",\"status\":\"Completed\"}")

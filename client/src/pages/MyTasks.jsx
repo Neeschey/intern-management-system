@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api, { errMsg } from '../api';
 import { useAuth } from '../auth.jsx';
-import { Badge, PriorityBadge, btnGhost, btnPrimary, card, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
+import { Badge, PriorityBadge, btnGhost, btnPrimary, card, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, STATUSES, useSave } from '../components/ui.jsx';
 
 // "Due today" / "Due in 3 days" / "2 days overdue". Same UTC-day rule as isOverdue in ui.jsx.
 function dueText(t) {
@@ -60,7 +60,7 @@ function TaskCard({ t, starting, onStart, onSubmit }) {
         {isOverdue(t) && <Badge>Overdue</Badge>}
       </div>
       {t.description && <p className="text-sm text-neutral-600 break-words">{t.description}</p>}
-      <p className={`text-xs ${isOverdue(t) ? 'text-red-700 font-medium' : 'text-neutral-500'}`}>{dueText(t)}</p>
+      <p className={`text-xs ${isOverdue(t) ? 'text-red-700 font-medium' : 'text-neutral-500'}`}>{dueText(t)}{t.startedAt && ` · Started ${fmtDateTime(t.startedAt)}`}{t.completedAt && ` · Finished ${fmtDateTime(t.completedAt)}`}</p>
 
       {hasSubmission && (
         <div className="text-sm border-l-2 border-ink pl-3 space-y-1">

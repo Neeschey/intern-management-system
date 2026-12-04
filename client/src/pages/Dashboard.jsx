@@ -102,10 +102,12 @@ function TasksChart({ days }) {
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [tasks, setTasks] = useState(null);
+  const [interns, setInterns] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api.get('/dashboard/stats').then((r) => setStats(r.data)).catch((e) => setError(errMsg(e)));
+    api.get('/interns').then((r) => setInterns(r.data)).catch((e) => setError(errMsg(e)));
     api.get('/tasks').then((r) => setTasks(r.data)).catch((e) => setError(errMsg(e)));
   }, []);
 
@@ -145,6 +147,27 @@ export default function Dashboard() {
           <span className="text-sm font-medium">{review ? 'Review now →' : 'Nothing to review'}</span>
         </Link>
       </div>
+
+      <section className="bg-white rounded-md border border-neutral-200 p-5 space-y-3">
+        <div>
+          <h2 className="font-semibold">Workload</h2>
+          <p className="text-sm text-neutral-500">Open tasks per active intern. Dark part = overdue.</p>
+        </div>
+        {interns && !interns.some((i) => i.status === 'active') && <p className="text-sm text-neutral-500">No active interns.</p>}
+        {(interns || []).filter((i) => i.status === 'active').map((i) => {
+          const most = Math.max(1, ...interns.map((x) => x.openTasks));
+          return (
+            <Link key={i._id} to={`/admin/interns/${i._id}`} className="flex items-center gap-3 text-sm hover:underline underline-offset-4">
+              <span className="w-32 truncate">{i.name}</span>
+              <span className="flex-1 h-3 bg-neutral-100 rounded-sm flex overflow-hidden" role="img" aria-label={`${i.openTasks} open, ${i.overdueTasks} overdue`}>
+                <span className="bg-ink" style={{ width: `${(i.overdueTasks / most) * 100}%` }} />
+                <span className="bg-neutral-400" style={{ width: `${((i.openTasks - i.overdueTasks) / most) * 100}%` }} />
+              </span>
+              <span className="w-24 text-right text-neutral-600">{i.openTasks} open{i.overdueTasks ? `, ${i.overdueTasks} late` : ''}</span>
+            </Link>
+          );
+        })}
+      </section>
 
       <section className="bg-white rounded-md border border-neutral-200 p-5 space-y-4">
         <div>

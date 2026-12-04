@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
-import { Badge, PriorityBadge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
+import { Badge, PriorityBadge, btnDanger, btnGhost, btnPrimary, Empty, ErrorText, Field, fmtDate, fmtDateTime, input, isOverdue, Modal, PRIORITIES, STATUSES, toInputDate, useSave } from '../components/ui.jsx';
 
 const blank = { title: '', description: '', assignedTo: '', deadline: '', priority: 'Medium' };
 
@@ -109,6 +109,11 @@ export default function Tasks() {
 
   const setF = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
   const shown = (tasks || []).filter((t) => (!filters.review || t.reviewStatus === filters.review) && (!filters.overdue || isOverdue(t)));
+  // Overdue task: suggest the active intern with the fewest open tasks (admin can then use Edit to reassign).
+  const helper = (t) => interns
+    .filter((i) => i.status === 'active' && i._id !== (t.assignedTo?._id ?? t.assignedTo))
+    .sort((a, b) => a.openTasks - b.openTasks)[0];
+
   const closeAndReload = () => { setEditing(null); setReviewing(null); load(); };
 
   return (
@@ -151,7 +156,10 @@ export default function Tasks() {
             <div className="flex-1 min-w-[220px] break-words">
               <p className="font-medium">{t.title}</p>
               {t.description && <p className="text-sm text-neutral-500 mt-0.5">{t.description}</p>}
-              <p className="text-xs text-neutral-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}</p>
+              {isOverdue(t) && helper(t) && (
+                <p className="text-xs text-neutral-700 mt-1">Overdue. Idea: reassign to {helper(t).name}, who has the fewest open tasks ({helper(t).openTasks}).</p>
+              )}
+              <p className="text-xs text-neutral-500 mt-1">{t.assignedTo?.name || 'Unassigned'} · Due {fmtDate(t.deadline)}{t.startedAt && ` · Started ${fmtDateTime(t.startedAt)}`}</p>
             </div>
             <div className="flex flex-wrap gap-1.5 items-center">
               <PriorityBadge task={t} />

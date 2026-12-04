@@ -31,6 +31,8 @@ We have 2 collections.
 | `priority` | `'Low'` \| `'Medium'` \| `'High'` | default Medium |
 | `status` | `'Pending'` \| `'In Progress'` \| `'Completed'` | default Pending |
 | `submission` | `{ description, githubUrl, docUrl, submittedAt }` | filled in when the intern submits |
+| `startedAt` | Date | set automatically the first time status leaves Pending |
+| `completedAt` | Date | set when status becomes Completed, cleared if reopened |
 | `reviewStatus` | `'none'` \| `'submitted'` \| `'approved'` \| `'rejected'` | default none |
 | `feedback` | String | admin's comment on review |
 | `createdAt`, `updatedAt` | Date | automatic |

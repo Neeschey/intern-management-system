@@ -15,8 +15,18 @@ function pick(body) {
   return out;
 }
 
+// Each intern also gets openTasks / overdueTasks, used for the workload view and the reassign hint.
 router.get('/', async (_req, res) => {
-  res.json(await User.find({ role: 'intern' }).sort({ createdAt: -1 }));
+  const dayAgo = new Date(Date.now() - 24 * 3600000); // same overdue rule as the dashboard
+  const [interns, counts] = await Promise.all([
+    User.find({ role: 'intern' }).sort({ createdAt: -1 }),
+    Task.aggregate([
+      { $match: { status: { $ne: 'Completed' } } },
+      { $group: { _id: '$assignedTo', open: { $sum: 1 }, overdue: { $sum: { $cond: [{ $lt: ['$deadline', dayAgo] }, 1, 0] } } } },
+    ]),
+  ]);
+  const byId = new Map(counts.map((c) => [String(c._id), c]));
+  res.json(interns.map((i) => ({ ...i.toJSON(), openTasks: byId.get(String(i._id))?.open ?? 0, overdueTasks: byId.get(String(i._id))?.overdue ?? 0 })));
 });
 
 router.post('/', async (req, res) => {

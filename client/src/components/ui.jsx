@@ -48,6 +48,26 @@ export const PRIORITIES = ['Low', 'Medium', 'High'];
 // Deadlines are saved as midnight UTC, so a task is overdue only once its whole due day has passed.
 export const isOverdue = (t) => t.status !== 'Completed' && new Date(t.deadline).getTime() + 86400000 < Date.now();
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+export const fmtDateTime = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+// Finished by the end of the due day (same day rule as isOverdue). Undefined until the task is completed.
+export const finishedOnTime = (t) => (t.completedAt ? new Date(t.completedAt).getTime() <= new Date(t.deadline).getTime() + 86400000 : undefined);
+
+// created -> started -> submitted -> finished, only the steps that have happened.
+export function Timeline({ task }) {
+  const steps = [
+    ['Created', task.createdAt],
+    ['Started', task.startedAt],
+    ['Submitted', task.reviewStatus !== 'none' && task.submission?.submittedAt],
+    ['Finished', task.completedAt],
+  ].filter(([, at]) => at);
+  return (
+    <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500 w-full">
+      {steps.map(([label, at]) => (
+        <li key={label}><span className="font-medium text-neutral-700">{label}</span> {fmtDateTime(at)}</li>
+      ))}
+    </ol>
+  );
+}
 export const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 
 export function Field({ label, children }) {
