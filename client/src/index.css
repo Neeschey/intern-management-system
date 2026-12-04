@@ -43,7 +43,11 @@
 
 /* Theme switch: the new theme spreads in through a wavy clip-path (see theme.js). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { clip-path: circle(0 at 0 0); } /* hidden until the JS animation takes over */
+/* The new theme is masked by a ragged ink image that theme.js paints and slides across (starts fully hidden). */
+::view-transition-new(root) {
+  -webkit-mask: var(--vt-mask) var(--vt-mask-pos, 0 0) / var(--vt-mask-size, 100% 100%) no-repeat;
+  mask: var(--vt-mask) var(--vt-mask-pos, 0 0) / var(--vt-mask-size, 100% 100%) no-repeat;
+}
 
 @layer base {
   body { -webkit-font-smoothing: antialiased; }
