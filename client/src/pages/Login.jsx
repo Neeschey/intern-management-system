@@ -48,7 +48,7 @@ export default function Login() {
 
         <div className="flex-1 grid lg:grid-cols-[1fr_380px] gap-10 items-center py-10">
           <div className="max-w-2xl space-y-5">
-            <Reveal as="h1" swell className="text-5xl sm:text-7xl lg:text-[5.5rem] font-semibold leading-[1] tracking-tighter"
+            <Reveal as="h1" swell className="font-['Mona_Sans_Variable'] text-5xl sm:text-7xl lg:text-[5.5rem] font-semibold leading-[1] tracking-tighter"
               lines={['Run the whole', 'internship', 'in one place.']} accent="internship" />
             <Reveal className="text-neutral-300" start={3}
               lines={['Assign work, follow progress and review', 'submissions without a spreadsheet.']} />

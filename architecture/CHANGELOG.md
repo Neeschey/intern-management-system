@@ -1,6 +1,7 @@
 # Architecture changelog
 
 Newest first. One line per change: date, what changed, why.
+- **2026-12-06**: Dashboard: "Today's goals" lists tasks due today with a done count and progress bar (seed adds three due today; e2e stats updated). Tasks chart capped in height. Theme switch shows a sun (light) or moon (dark) in its knob. Login headline reveal faster (1.5s per line, 0.4s apart) and its letters now get wider as well as bolder near the pointer: headline set in Mona Sans (SIL OFL), which has a width axis; Geist stays everywhere else.
 
 - **2026-12-06**: Login headline bigger (up to 5.5rem) and its letters swell bolder near the pointer, easing back as it leaves (idea from aparrinnoventures.com, own code on Geist's weight axis; off for touch and reduced motion). Dashboard cards no longer bounce when the pointer sits at their bottom edge: a hovered card keeps an invisible strip under it, so lifting never moves it out from under the pointer.
 - **2026-12-06**: Theme switch timing now follows the reel's measured coverage (12% at 0.14s, 25% at 0.33s, 55% at 0.72s, 80% at 1.3s, 92% at 1.9s, done at 2.45s): each flip-book frame is thresholded at the matching share of pixels. Login crowd: friendly people only (21 sprites with knives, eye patches, fangs, odd eyes or grimaces are skipped); they walk into a lime logo dot at the bottom middle and fade out over their last two steps, gone as they reach it (cleaner than shrinking). Headline reveal slower and easier to see (2.8s per line, gentle curve, lines 0.85s apart, wider spread); subtext in two lines.

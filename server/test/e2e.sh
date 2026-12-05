@@ -16,7 +16,7 @@ HA="Authorization: Bearer $A"; HI="Authorization: Bearer $I"
 
 check "me returns no password" "$(j -H "$HA" $B/auth/me | grep -c password)" 0
 check "intern blocked from admin route -> 403" "$(code -H "$HI" $B/interns)" 403
-check "stats" "$(j -H "$HA" $B/dashboard/stats)" '{"totalInterns":3,"activeInterns":2,"totalTasks":5,"completedTasks":1,"pendingTasks":2,"inProgressTasks":2,"awaitingReview":1,"overdueTasks":1}'
+check "stats" "$(j -H "$HA" $B/dashboard/stats)" '{"totalInterns":3,"activeInterns":2,"totalTasks":8,"completedTasks":2,"pendingTasks":3,"inProgressTasks":3,"awaitingReview":1,"overdueTasks":1}'
 
 NEW=$(j -X POST -H "$HA" $B/interns -d '{"name":"Test User","email":"test@x.com","password":"secret1","department":"QA","role":"admin"}')
 NID=$(echo "$NEW" | node -pe 'JSON.parse(require("fs").readFileSync(0))._id')

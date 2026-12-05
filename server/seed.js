@@ -27,6 +27,10 @@ await Task.create([
     submission: { description: 'Figma file ready', docUrl: 'https://figma.com', submittedAt: new Date() }, reviewStatus: 'submitted' },
   { title: 'Logo variations', assignedTo: priya._id, deadline: due(-1), priority: 'Medium', status: 'Completed', createdAt: days(-3), startedAt: days(-3), completedAt: days(-2), reviewStatus: 'approved', feedback: 'Great work' },
   { title: 'Social media plan', assignedTo: rohan._id, deadline: due(7), priority: 'Low' },
+  // Due today, so the dashboard's "Today's goals" has something to show: one done, two to go.
+  { title: 'Write unit tests for cart', assignedTo: aarav._id, deadline: due(0), priority: 'High', status: 'Completed', startedAt: days(-1), completedAt: new Date() },
+  { title: 'Fix navbar on mobile', assignedTo: aarav._id, deadline: due(0), priority: 'Medium', status: 'In Progress', startedAt: new Date(Date.now() - 2 * 3600000) },
+  { title: 'Weekly progress update', assignedTo: priya._id, deadline: due(0), priority: 'Low' },
 ]);
 
 console.log('Seeded. Admin: admin@qubenix.ai / admin123 · Interns: aarav|priya|rohan@qubenix.ai / intern123');

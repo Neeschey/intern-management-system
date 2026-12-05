@@ -36,3 +36,4 @@ Found 2026-12-04. Use these for **ideas** (screens, flows, route naming), not fo
 5. **Backend-enforced security**: an intern can't touch another intern's task, even by calling the API directly.
 
 - Open Peeps by Pablo Stanley (CC0, public domain): the people in the login crowd, `client/public/peeps.png`. https://openpeeps.com
+- Mona Sans (login headline): GitHub, SIL Open Font License 1.1, via @fontsource-variable/mona-sans.

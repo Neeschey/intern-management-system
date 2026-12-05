@@ -49,7 +49,7 @@ function TasksChart({ days }) {
   const today = days[6];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img"
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-h-64" role="img"
       aria-label={`Tasks assigned in the last 7 days, by status. Today: ${today.total} assigned, ${today.Completed} completed, ${today['In Progress']} in progress, ${today.Pending} pending.`}
       onMouseLeave={() => setHover(null)}>
       {[0, yMax / 2, yMax].map((v) => (
@@ -104,6 +104,7 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState(null);
   const [interns, setInterns] = useState(null);
   const [error, setError] = useState('');
+  const [todayKey] = useState(() => localDay(Date.now()));
   const [todayLabel] = useState(() => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
 
   useEffect(() => {
@@ -113,6 +114,9 @@ export default function Dashboard() {
   }, []);
 
   const days = tasks ? lastSevenDays(tasks) : null;
+  // Today's goals: tasks whose deadline is today (deadlines are date-only, stored as UTC midnight).
+  const goals = tasks?.filter((t) => t.deadline?.slice(0, 10) === todayKey);
+  const done = goals?.filter((t) => t.status === 'Completed').length ?? 0;
   const today = days?.[6];
   const overdue = stats?.overdueTasks ?? 0;
   const review = stats?.awaitingReview ?? 0;
@@ -151,6 +155,40 @@ export default function Dashboard() {
           <span className="text-sm font-medium">{review ? 'Review now →' : 'Nothing to review'}</span>
         </Link>
       </div>
+
+      <section className="bg-white rounded-md border border-neutral-200 p-5 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="font-semibold">Today&apos;s goals</h2>
+            <p className="text-sm text-neutral-500">Tasks due today and how many are done.</p>
+          </div>
+          {goals?.length > 0 && <p className="text-sm"><span className="text-3xl font-semibold">{done}</span><span className="text-neutral-500"> of {goals.length} done</span></p>}
+        </div>
+        {goals?.length > 0 && (
+          <>
+            <div className="h-2 bg-neutral-100 rounded-full overflow-hidden" role="progressbar" aria-label="Today's goals done"
+              aria-valuemin={0} aria-valuemax={goals.length} aria-valuenow={done}>
+              <div className="h-full bg-ink rounded-full transition-[width] duration-700" style={{ width: `${(done / goals.length) * 100}%` }} />
+            </div>
+            <ul className="divide-y divide-neutral-100 text-sm">
+              {goals.map((t) => {
+                const ok = t.status === 'Completed';
+                return (
+                  <li key={t._id} className="flex items-center gap-3 py-2">
+                    <span aria-hidden="true" className={`w-5 h-5 shrink-0 rounded-full border grid place-items-center ${ok ? 'bg-ink border-ink text-white' : 'border-neutral-300'}`}>
+                      {ok && <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+                    </span>
+                    <span className={`flex-1 truncate ${ok ? 'text-neutral-500 line-through' : ''}`}>{t.title}</span>
+                    <span className="hidden sm:inline text-neutral-500 truncate max-w-40">{t.assignedTo?.name}</span>
+                    <span className="w-24 text-right text-neutral-600">{t.status}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {goals?.length === 0 && <p className="text-sm text-neutral-500">Nothing is due today.</p>}
+      </section>
 
       <section className="bg-white rounded-md border border-neutral-200 p-5 space-y-3">
         <div>

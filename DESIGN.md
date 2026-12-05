@@ -18,7 +18,7 @@ Calm, black and white, one bright accent. A tool for admins and interns, not a m
 Rules: one accent per screen region. Never lime text on white. Status is never colour alone (badge text always says it).
 
 ## 3. Type
-Geist Variable (self-hosted). Page title 24px semibold, tracking -0.025em. Body 14-16px. Numbers in stat tiles 30px semibold. No serif, no monospace costume.
+Geist Variable (self-hosted); the login headline alone uses Mona Sans Variable for its width axis (hover swell). Page title 24px semibold, tracking -0.025em. Body 14-16px. Numbers in stat tiles 30px semibold. No serif, no monospace costume.
 
 ## 4. Components
 - Buttons: `btnPrimary` (lime, coal border, inverts on hover), `btnGhost` (outlined), `btnDanger` (red text). Radius 6px.

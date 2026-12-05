@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/mona-sans/wdth.css"; /* login headline only: has a width axis for the hover swell */
 
 /* Black and white do 90% of the work. Lime goes only on the thing you should press or look at. */
 @theme {
@@ -81,8 +82,8 @@
 
   /* Headline words: each line starts spread out to the right and blurred, then slowly closes up; lines
      follow one another. A gentle curve (not a snappy one) so the sideways slide is easy to see. */
-  .h-reveal .w { display: inline-block; animation: spread-in 2.8s cubic-bezier(.33, 0, .2, 1) both;
-    animation-delay: calc(var(--reveal-base, .25s) + var(--l, 0) * .85s); }
+  .h-reveal .w { display: inline-block; animation: spread-in 1.5s cubic-bezier(.25, 0, .15, 1) both;
+    animation-delay: calc(var(--reveal-base, .25s) + var(--l, 0) * .4s); }
   @keyframes spread-in { from { transform: translateX(calc(var(--w, 0) * 1.4em + 2.5em)); filter: blur(10px); opacity: 0; } 35% { opacity: .9; } }
   #splash ~ #root .h-reveal { --reveal-base: 1.55s; }
 }

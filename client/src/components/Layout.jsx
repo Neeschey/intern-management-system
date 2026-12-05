@@ -54,8 +54,14 @@ export default function Layout({ children }) {
             {/* Theme switch: the knob slides and turns lime in dark mode. */}
             <button role="switch" aria-checked={dark} aria-label="Dark mode" title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={() => toggleTheme() && setDark(!dark)}
-              className="relative w-11 h-6 rounded-full border border-neutral-600 bg-neutral-800 transition-colors hover:border-neutral-400 shrink-0">
-              <span className={`absolute top-0.5 left-0.5 w-[18px] h-[18px] rounded-full transition-transform duration-500 ease-[cubic-bezier(.65,0,.25,1)] ${dark ? 'translate-x-5 bg-lime' : 'bg-white'}`} />
+              className="relative w-14 h-7 rounded-full border border-neutral-600 bg-neutral-800 transition-colors hover:border-neutral-400 shrink-0">
+              <span className={`absolute top-0.5 left-0.5 w-[22px] h-[22px] rounded-full grid place-items-center text-coal transition-transform duration-500 ease-[cubic-bezier(.65,0,.25,1)] ${dark ? 'translate-x-7 bg-lime' : 'bg-white'}`}>
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  {dark
+                    ? <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor" />
+                    : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
+                </svg>
+              </span>
             </button>
             <button onClick={() => setPwOpen(true)} className="text-neutral-300 hover:text-white whitespace-nowrap">Change password</button>
             <button onClick={logout} className="text-neutral-300 hover:text-white whitespace-nowrap">Log out</button>
