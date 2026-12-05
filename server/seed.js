@@ -17,14 +17,16 @@ const [aarav, priya, rohan] = await User.create([
 ]);
 
 // createdAt is backdated on two tasks so the dashboard chart has more than one day.
+// Deadlines are dates only, stored as midnight UTC (what the date picker sends).
 const days = (n) => new Date(Date.now() + n * 86400000);
+const due = (n) => new Date(days(n).toLocaleDateString('en-CA')); // local calendar day, like the date picker
 await Task.create([
-  { title: 'Build login page', description: 'React + Tailwind login form', assignedTo: aarav._id, deadline: days(2), priority: 'Medium' }, // Pending + due soon: shows up as High (auto)
-  { title: 'REST API for products', assignedTo: aarav._id, deadline: days(-1), priority: 'Medium', status: 'In Progress', startedAt: days(-3) },
-  { title: 'Design dashboard mockup', assignedTo: priya._id, deadline: days(5), priority: 'Low', status: 'In Progress', createdAt: days(-1), startedAt: new Date(Date.now() - 5 * 3600000),
+  { title: 'Build login page', description: 'React + Tailwind login form', assignedTo: aarav._id, deadline: due(2), priority: 'Medium' }, // Pending + due soon: shows up as High (auto)
+  { title: 'REST API for products', assignedTo: aarav._id, deadline: due(-2), priority: 'Medium', status: 'In Progress', startedAt: days(-3) },
+  { title: 'Design dashboard mockup', assignedTo: priya._id, deadline: due(5), priority: 'Low', status: 'In Progress', createdAt: days(-1), startedAt: new Date(Date.now() - 5 * 3600000),
     submission: { description: 'Figma file ready', docUrl: 'https://figma.com', submittedAt: new Date() }, reviewStatus: 'submitted' },
-  { title: 'Logo variations', assignedTo: priya._id, deadline: days(-1), priority: 'Medium', status: 'Completed', createdAt: days(-3), startedAt: days(-3), completedAt: days(-2), reviewStatus: 'approved', feedback: 'Great work' },
-  { title: 'Social media plan', assignedTo: rohan._id, deadline: days(7), priority: 'Low' },
+  { title: 'Logo variations', assignedTo: priya._id, deadline: due(-1), priority: 'Medium', status: 'Completed', createdAt: days(-3), startedAt: days(-3), completedAt: days(-2), reviewStatus: 'approved', feedback: 'Great work' },
+  { title: 'Social media plan', assignedTo: rohan._id, deadline: due(7), priority: 'Low' },
 ]);
 
 console.log('Seeded. Admin: admin@qubenix.ai / admin123 · Interns: aarav|priya|rohan@qubenix.ai / intern123');

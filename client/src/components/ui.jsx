@@ -53,12 +53,13 @@ export function Count({ value }) {
   );
 }
 
-export const STATUSES =['Pending', 'In Progress', 'Completed'];
+export const STATUSES = ['Pending', 'In Progress', 'Completed'];
 export const PRIORITIES = ['Low', 'Medium', 'High'];
 
 // Deadlines are saved as midnight UTC, so a task is overdue only once its whole due day has passed.
 export const isOverdue = (t) => t.status !== 'Completed' && new Date(t.deadline).getTime() + 86400000 < Date.now();
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
+// Date-only values (deadline, joining date) are saved as midnight UTC: format in UTC so no timezone shows the day before.
+export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '-');
 export const fmtDateTime = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 // Finished by the end of the due day (same day rule as isOverdue). Undefined until the task is completed.
 export const finishedOnTime = (t) => (t.completedAt ? new Date(t.completedAt).getTime() <= new Date(t.deadline).getTime() + 86400000 : undefined);

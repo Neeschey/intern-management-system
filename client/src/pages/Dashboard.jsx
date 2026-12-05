@@ -104,6 +104,7 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState(null);
   const [interns, setInterns] = useState(null);
   const [error, setError] = useState('');
+  const [todayLabel] = useState(() => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
 
   useEffect(() => {
     api.get('/dashboard/stats').then((r) => setStats(r.data)).catch((e) => setError(errMsg(e)));
@@ -118,7 +119,10 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <div>
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <p className="text-sm text-neutral-500">{todayLabel}</p>
+      </div>
       <ErrorText>{error}</ErrorText>
       <div className="stagger grid grid-cols-2 md:grid-cols-3 gap-4">
         {cards.map((c, i) => (

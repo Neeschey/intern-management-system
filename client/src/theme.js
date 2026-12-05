@@ -1,90 +1,152 @@
 // Light/dark theme. The class on <html> is set before first paint by a small script in index.html.
-// Switching sweeps the new theme across the page from the toggle's side with a ragged ink edge:
-// splatter, drips and paper flecks, like ink brushed over paper. How it works: we paint a wide mask
-// (transparent | ragged ink band | solid) on a canvas, put it on the new view (View Transitions API),
-// and slide it across. Browsers without View Transitions, and reduced-motion users, switch instantly.
+//
+// Switching (matched frame by frame to the reference reel): the new theme bursts out of the toggle
+// as a splash with radiating spikes, spreads across the page with a torn, marbled ink edge, and the
+// last of the old theme breaks into streaky ribbons in the far corner. About 2.2s.
+//
+// How: one "arrival time" per pixel (distance from the toggle, pushed around by streaky + marbled
+// noise) is turned into 40 mask frames, packed into one sprite sheet. The sheet is the CSS mask of
+// the new view (View Transitions API) and steps through its frames like a flip book. It is painted
+// ahead of time when the browser is idle. No View Transitions, or reduced motion: instant switch.
 
-const DURATION = 1500;
+const DURATION = 2450;
+// Share of the page already switched, read off the reference recording at 0, 0.14, 0.33 ... 2.45s.
+// Fast burst, then a long tail where the last ribbons of the old theme linger.
+const COVER = [[0, 0], [0.057, 0.12], [0.135, 0.25], [0.216, 0.4], [0.294, 0.55], [0.371, 0.65], [0.449, 0.72],
+  [0.531, 0.8], [0.608, 0.85], [0.686, 0.88], [0.763, 0.92], [0.845, 0.95], [0.922, 0.98], [1, 1]];
+const coverAt = (p) => { let i = 1; while (COVER[i][0] < p) i++; const [p0, c0] = COVER[i - 1], [p1, c1] = COVER[i]; return c0 + ((c1 - c0) * (p - p0)) / (p1 - p0); };
+const FRAMES = 40, COLS = 5, ROWS = 8;
+const TARGET_PX = 150000; // pixels per frame: enough for a crisp-looking ink edge, cheap to paint
 
-// Smooth 1D noise: a few sine waves of unrelated frequencies, so the edge never looks periodic.
-const wobble = (y, seed) =>
-  Math.sin(y * 0.011 + seed) * 0.5 + Math.sin(y * 0.029 + seed * 2.1) * 0.3 + Math.sin(y * 0.071 + seed * 3.7) * 0.2;
-
-// Mask, in CSS px: [vw transparent][band of ragged ink][vw solid]. Solid = new theme shows.
-function paintMask(vw, vh, fromRight) {
-  const band = Math.round(vw * 0.7);
-  const W = vw * 2 + band, s = 0.5; // half resolution: the edge is rough anyway, and it keeps the image small
-  const c = document.createElement('canvas');
-  c.width = Math.ceil(W * s); c.height = Math.ceil(vh * s);
-  const g = c.getContext('2d');
-  g.scale(s, s);
-  g.fillStyle = '#000';
-  const seed = Math.random() * 100, rnd = Math.random;
-  const edgeX = vw + band * 0.6; // ink front; every mark below stays inside the band, so start/end frames are clean
-
-  const front = (y) => edgeX + wobble(y, seed) * band * 0.15;
-  const blob = (x, y, r) => { // an ink drop: a few overlapping circles, so it isn't a perfect dot
-    for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, r * (0.5 + rnd() * 0.5), 0, 7); g.fill(); }
+// Value-noise fbm on a random 256x256 grid.
+function makeFbm() {
+  const grid = Float32Array.from({ length: 65536 }, Math.random);
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const i0 = xi & 255, i1 = (xi + 1) & 255, j0 = (yi & 255) << 8, j1 = ((yi + 1) & 255) << 8;
+    const p = grid[j0 + i0], q = grid[j0 + i1], r = grid[j1 + i0], s = grid[j1 + i1];
+    return p + (q - p) * ux + (r - p) * uy + (p - q - r + s) * ux * uy;
   };
-  // 1. Main ink body: one shape whose edge wobbles slowly and frays finely.
-  g.beginPath(); g.moveTo(W, 0);
-  for (let y = 0; y <= vh; y += 4) g.lineTo(front(y) - rnd() * 14, y);
-  g.lineTo(W, vh); g.fill();
-  // 2. Drag streaks: thin tapered lines shooting ahead of the front, like a dry brush.
-  for (let i = 0; i < vh / 18; i++) {
-    const y = rnd() * vh, len = band * (0.05 + rnd() * 0.28), h = 1 + rnd() * 4, x = front(y);
-    g.beginPath(); g.moveTo(x + 10, y - h); g.lineTo(x - len, y); g.lineTo(x + 10, y + h); g.fill();
-  }
-  // 3. Splatter ahead of the front: many tiny specks, a few big drops, thinning out with distance.
-  for (let i = 0; i < 420; i++) {
-    const d = Math.pow(rnd(), 1.8) * band * 0.42, y = rnd() * vh;
-    const r = Math.min(Math.pow(rnd(), 3) * 16 * (1 - d / band) + 0.8, 12);
-    blob(front(y) - d, y, r);
-  }
-  // 4. Paper flecks: small holes left inside the ink just behind the front.
-  g.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 160; i++) {
-    const d = Math.pow(rnd(), 1.8) * band * 0.18, y = rnd() * vh;
-    blob(front(y) + d, y, 1 + Math.pow(rnd(), 2) * 9);
-  }
-
-  if (!fromRight) { // mirror so the solid side faces the toggle
-    const m = document.createElement('canvas');
-    m.width = c.width; m.height = c.height;
-    const mg = m.getContext('2d');
-    mg.scale(-1, 1); mg.drawImage(c, -c.width, 0);
-    return { url: m.toDataURL(), W };
-  }
-  return { url: c.toDataURL(), W };
+  return (x, y) => {
+    let v = 0, amp = 0.5;
+    for (let k = 0; k < 5; k++) { v += amp * noise(x, y); x = x * 2.03 + 17; y = y * 2.03 + 31; amp *= 0.5; }
+    return v; // about 0..1, mean 0.48
+  };
 }
+
+const smooth = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };
+
+// Where the switch is: the splash starts from its centre.
+function origin() {
+  const el = document.querySelector('[role="switch"]');
+  if (!el) return { x: innerWidth - 40, y: 28 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+function paint(vw, vh, o) {
+  const s = Math.sqrt(TARGET_PX / (vw * vh));
+  const fw = Math.round(vw * s), fh = Math.round(vh * s), n = fw * fh;
+  const R = Math.max(Math.hypot(o.x, o.y), Math.hypot(vw - o.x, o.y), Math.hypot(o.x, vh - o.y), Math.hypot(vw - o.x, vh - o.y));
+  const fbm = makeFbm();
+  const toward = Math.atan2(vh / 2 - o.y, vw / 2 - o.x); // measure angles from here, so the atan2 seam points off-screen
+  const T = new Float32Array(n), wisp = new Float32Array(n);
+  let tmin = Infinity, tmax = -Infinity;
+  for (let j = 0; j < fh; j++) {
+    for (let i = 0; i < fw; i++) {
+      const x = i / s - o.x, y = j / s - o.y, r = Math.hypot(x, y);
+      let th = Math.atan2(y, x) - toward;
+      th = Math.atan2(Math.sin(th), Math.cos(th));
+      // Streaks: noise stretched along the radius (long) and squeezed across it (narrow), like
+      // the splash spikes at the start and the torn ribbons at the end.
+      const streak = fbm(r / (0.3 * R), (th * r) / (0.035 * R) + 50);
+      // Marbling: domain-warped noise for the swirly torn edge.
+      const nx = x / (0.14 * R), ny = y / (0.14 * R);
+      const wx = fbm(nx, ny), wy = fbm(nx + 5.2, ny + 1.3);
+      const marble = fbm(nx + 2 * wx, ny + 2 * wy);
+      const t = r / R - 0.34 * (streak - 0.48) - 0.2 * (marble - 0.48);
+      const k = j * fw + i;
+      T[k] = t; wisp[k] = smooth(0.5, 0.72, fbm(nx * 3 + 2 * wx, ny * 3 + 2 * wy));
+      if (t < tmin) tmin = t;
+      if (t > tmax) tmax = t;
+    }
+  }
+  const soft = 0.004, ahead = 0.05;
+  const sorted = Float32Array.from(T).sort(); // threshold for "this share of pixels has switched"
+  const sheet = new ImageData(fw * COLS, fh * ROWS), px = sheet.data;
+  for (let f = 0; f < FRAMES; f++) {
+    const p = f / (FRAMES - 1);
+    const c = coverAt(p);
+    const th = c <= 0 ? tmin - soft - ahead : c >= 1 ? tmax + soft : sorted[Math.floor(c * (n - 1))];
+    const ox = (f % COLS) * fw, oy = Math.floor(f / COLS) * fh;
+    for (let j = 0; j < fh; j++) {
+      let d = ((oy + j) * fw * COLS + ox) * 4 + 3;
+      for (let i = 0; i < fw; i++, d += 4) {
+        const k = j * fw + i, t = T[k];
+        let a = t < th - soft ? 1 : t > th + ahead ? 0 : smooth(th + soft, th - soft, t);
+        // Thin see-through ink just ahead of the edge.
+        if (a < 1 && t > th && t < th + ahead) a = Math.max(a, 0.55 * (1 - (t - th) / ahead) * wisp[k]);
+        px[d] = a * 255;
+      }
+    }
+  }
+  const c = document.createElement('canvas');
+  c.width = fw * COLS; c.height = fh * ROWS;
+  c.getContext('2d').putImageData(sheet, 0, 0);
+  return { canvas: c, key: `${vw}x${vh}@${Math.round(o.x)},${Math.round(o.y)}` };
+}
+
+let ready = null;      // { url, key } for the current window size and switch position
+let running = false;   // one switch at a time: a second click mid-way would cut the first one off
+const keyNow = () => { const o = origin(); return `${innerWidth}x${innerHeight}@${Math.round(o.x)},${Math.round(o.y)}`; };
+const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 500));
+const enabled = () => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function prepare() {
+  const { canvas, key } = paint(innerWidth, innerHeight, origin());
+  canvas.toBlob((b) => { if (ready?.url) URL.revokeObjectURL(ready.url); ready = { url: URL.createObjectURL(b), key }; });
+}
+
+// Called by Layout (the only screen with the switch), so the login page never pays for painting.
+export const prepareThemeSwitch = () => { if (enabled()) whenIdle(prepare); };
 
 export const isDark = () => document.documentElement.classList.contains('dark');
 
-export function toggleTheme(event) {
+// Returns false if ignored (a switch is still running), so the caller knows not to flip its knob.
+export function toggleTheme() {
+  if (running) return false;
   const next = !isDark();
   const apply = () => {
     document.documentElement.classList.toggle('dark', next);
     localStorage.setItem('theme', next ? 'dark' : 'light');
   };
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+  if (!enabled()) { apply(); return true; }
 
-  const vw = innerWidth, vh = innerHeight;
-  const fromRight = (event?.clientX ?? vw) > vw / 2;
-  const { url, W } = paintMask(vw, vh, fromRight);
-  const root = document.documentElement.style;
-  root.setProperty('--vt-mask', `url(${url})`);
-  root.setProperty('--vt-mask-size', `${W}px ${vh}px`);
-  // Start with the transparent part over the screen, end with the solid part over it.
-  const hidden = fromRight ? '0px 0px' : `${vw - W}px 0px`;
-  const shown = fromRight ? `${vw - W}px 0px` : '0px 0px';
-  root.setProperty('--vt-mask-pos', hidden);
-
-  const t = document.startViewTransition(apply);
-  t.ready.then(() => {
-    document.documentElement.animate(
-      { maskPosition: [hidden, shown], WebkitMaskPosition: [hidden, shown] },
-      { duration: DURATION, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
-    );
-  });
-  t.finished.finally(() => ['--vt-mask', '--vt-mask-size', '--vt-mask-pos'].forEach((p) => root.removeProperty(p)));
+  running = true;
+  const run = (url) => {
+    const vw = innerWidth, vh = innerHeight;
+    const root = document.documentElement.style;
+    root.setProperty('--vt-mask', `url(${url})`);
+    root.setProperty('--vt-mask-size', `${vw * COLS}px ${vh * ROWS}px`);
+    root.setProperty('--vt-mask-pos', '0px 0px'); // frame 0: nothing of the new theme yet
+    // Flip book: jump frame to frame (step-end), never slide between them.
+    const at = (f) => `${-(f % COLS) * vw}px ${-Math.floor(f / COLS) * vh}px`;
+    const frames = Array.from({ length: FRAMES }, (_, f) => ({ offset: f / (FRAMES - 1), maskPosition: at(f), WebkitMaskPosition: at(f), easing: 'step-end' }));
+    const t = document.startViewTransition(apply);
+    t.ready.then(() => {
+      document.documentElement.animate(frames, { duration: DURATION, fill: 'forwards', pseudoElement: '::view-transition-new(root)' });
+    });
+    t.finished.finally(() => {
+      running = false;
+      ['--vt-mask', '--vt-mask-size', '--vt-mask-pos'].forEach((p) => root.removeProperty(p));
+      whenIdle(prepare); // fresh random ink for next time
+    });
+  };
+  if (ready?.key === keyNow()) run(ready.url);
+  else { // resized, or clicked before the idle paint: paint now (~0.1-0.2s), then go
+    const { canvas } = paint(innerWidth, innerHeight, origin());
+    canvas.toBlob((b) => run(URL.createObjectURL(b)));
+  }
+  return true;
 }

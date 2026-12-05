@@ -68,7 +68,7 @@ function ReviewModal({ task, onSaved, onClose }) {
     <Modal title={`Review: ${task.title}`} onClose={onClose}>
       <div className="space-y-4 text-sm">
         <ErrorText>{error}</ErrorText>
-        <p className="text-neutral-500">Submitted by {task.assignedTo?.name} on {fmtDate(s.submittedAt)}</p>
+        <p className="text-neutral-500">Submitted by {task.assignedTo?.name} on {fmtDateTime(s.submittedAt)}</p>
         {s.description && <p className="whitespace-pre-wrap bg-neutral-50 rounded-md p-3">{s.description}</p>}
         {s.githubUrl && <p>GitHub: <a className="text-ink underline underline-offset-4 break-all" href={s.githubUrl} target="_blank" rel="noreferrer">{s.githubUrl}</a></p>}
         {s.docUrl && <p>Document: <a className="text-ink underline underline-offset-4 break-all" href={s.docUrl} target="_blank" rel="noreferrer">{s.docUrl}</a></p>}
@@ -116,15 +116,13 @@ export default function Tasks() {
 
   const reassign = (t, to) => confirm(`Move "${t.title}" to ${to.name}?`) &&
     api.put(`/tasks/${t._id}`, { assignedTo: to._id }).then(load, (e) => setError(errMsg(e)));
-  // Left edge shows what needs attention: red = overdue, lime = waiting for your review.
-  const edge = (t) => (isOverdue(t) ? 'border-l-red-600' : t.reviewStatus === 'submitted' ? 'border-l-lime' : 'border-l-transparent');
 
   const closeAndReload = () => { setEditing(null); setReviewing(null); load(); };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold mr-auto">Tasks</h1>
+        <h1 className="text-2xl font-semibold mr-auto">Tasks{tasks && <span className="ml-2 text-base font-normal text-neutral-500">{shown.length}</span>}</h1>
         <button className={btnPrimary} onClick={() => setEditing({})} disabled={!interns.length} title={interns.length ? undefined : 'Add an intern first'}>+ New task</button>
       </div>
 
@@ -157,7 +155,7 @@ export default function Tasks() {
 
       <div className="stagger space-y-2">
         {shown.map((t, i) => (
-          <div key={t._id} style={{ '--i': Math.min(i, 8) }} className={`bg-white rounded-md border border-neutral-200 border-l-4 ${edge(t)} p-4 flex flex-wrap gap-3 items-start`}>
+          <div key={t._id} style={{ '--i': Math.min(i, 8) }} className={`bg-white rounded-md border border-neutral-200 p-4 flex flex-wrap gap-3 items-start`}>
             <div className="flex-1 min-w-[220px] break-words">
               <p className="font-medium">{t.title}</p>
               {t.description && <p className="text-sm text-neutral-500 mt-0.5">{t.description}</p>}

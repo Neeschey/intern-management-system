@@ -63,7 +63,7 @@ export default function Interns() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold mr-auto">Interns</h1>
+        <h1 className="text-2xl font-semibold mr-auto">Interns{interns && <span className="ml-2 text-base font-normal text-neutral-500">{interns.length}</span>}</h1>
         <input className={`${input} sm:max-w-xs`} placeholder="Search name, email, dept…" aria-label="Search interns" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className={btnPrimary} onClick={() => setEditing({})}>+ Add intern</button>
       </div>
@@ -75,8 +75,8 @@ export default function Interns() {
             <tr>
               <th className="px-4 py-2 font-medium">Name</th>
               <th className="px-4 py-2 font-medium">Email</th>
-              <th className="px-4 py-2 font-medium">Phone</th>
-              <th className="px-4 py-2 font-medium">Department</th>
+              <th className="px-4 py-2 font-medium hidden lg:table-cell">Phone</th>
+              <th className="px-4 py-2 font-medium hidden lg:table-cell">Department</th>
               <th className="px-4 py-2 font-medium">Joined</th>
               <th className="px-4 py-2 font-medium">Open tasks</th>
               <th className="px-4 py-2 font-medium">Status</th>
@@ -92,8 +92,8 @@ export default function Interns() {
                   </Link>
                 </td>
                 <td className="px-4 py-2">{i.email}</td>
-                <td className="px-4 py-2">{i.phone || '-'}</td>
-                <td className="px-4 py-2">{i.department || '-'}</td>
+                <td className="px-4 py-2 hidden lg:table-cell">{i.phone || '-'}</td>
+                <td className="px-4 py-2 hidden lg:table-cell">{i.department || '-'}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{fmtDate(i.joiningDate)}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{i.openTasks ?? 0}{i.overdueTasks > 0 && <span className="text-red-700"> ({i.overdueTasks} late)</span>}</td>
                 <td className="px-4 py-2"><Badge>{i.status}</Badge></td>

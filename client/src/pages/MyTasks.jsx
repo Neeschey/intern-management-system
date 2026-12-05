@@ -63,9 +63,9 @@ function TaskCard({ t, starting, onStart, onSubmit }) {
       <p className={`text-xs ${isOverdue(t) ? 'text-red-700 font-medium' : 'text-neutral-500'}`}>{dueText(t)}{t.startedAt && ` · Started ${fmtDateTime(t.startedAt)}`}{t.completedAt && ` · Finished ${fmtDateTime(t.completedAt)}`}</p>
 
       {hasSubmission && (
-        <div className="text-sm border-l-2 border-ink pl-3 space-y-1">
+        <div className="text-sm bg-neutral-50 rounded-md p-3 space-y-1">
           <p className="font-medium">
-            {t.reviewStatus === 'submitted' && `Submitted ${fmtDate(s.submittedAt)}, waiting for review`}
+            {t.reviewStatus === 'submitted' && `Submitted ${fmtDateTime(s.submittedAt)}, waiting for review`}
             {t.reviewStatus === 'approved' && `Approved${t.feedback ? `: ${t.feedback}` : ''}`}
             {t.reviewStatus === 'rejected' && <span className="text-red-700">Changes requested{t.feedback ? `: ${t.feedback}` : ''}</span>}
           </p>
@@ -126,14 +126,14 @@ export default function MyTasks() {
 
       {open.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">To do</h2>
+          <h2 className="font-semibold">To do</h2>
           {open.map((t) => <TaskCard key={t._id} t={t} starting={startingId === t._id} onStart={start} onSubmit={setSubmitting} />)}
         </section>
       )}
 
       {done.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Completed</h2>
+          <h2 className="font-semibold">Completed</h2>
           {done.map((t) => <TaskCard key={t._id} t={t} onSubmit={setSubmitting} />)}
         </section>
       )}

@@ -34,3 +34,5 @@ Found 2026-12-04. Use these for **ideas** (screens, flows, route naming), not fo
 3. **Filters** on the task list (status, priority, intern).
 4. **A clean README** with screenshots, demo login details, an API table and an architecture diagram (this folder).
 5. **Backend-enforced security**: an intern can't touch another intern's task, even by calling the API directly.
+
+- Open Peeps by Pablo Stanley (CC0, public domain): the people in the login crowd, `client/public/peeps.png`. https://openpeeps.com

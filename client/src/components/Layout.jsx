@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import ChangePassword from './ChangePassword.jsx';
-import { isDark, toggleTheme } from '../theme.js';
+import { isDark, prepareThemeSwitch, toggleTheme } from '../theme.js';
 
 const adminLinks = [
   { to: '/admin', label: 'Dashboard', end: true },
@@ -28,12 +28,19 @@ export default function Layout({ children }) {
     document.addEventListener('pointermove', move);
     return () => document.removeEventListener('pointermove', move);
   }, []);
+  useEffect(prepareThemeSwitch, []);
   const links = user.role === 'admin' ? adminLinks : internLinks;
   return (
     <div className="min-h-screen bg-white text-ink dark:bg-[#0b0b0b]">
       <header className="theme-fixed bg-ink text-white">
         <div className="max-w-6xl mx-auto px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center gap-x-6 gap-y-1">
-          <span className="font-bold tracking-tight text-white whitespace-nowrap">FOMO</span>
+          <span className="flex items-center gap-2 font-bold tracking-tight text-white whitespace-nowrap">
+            {/* Same mark as the intro and login: a lime dot in a dark tile. */}
+            <span aria-hidden="true" className="w-6 h-6 rounded-[7px] bg-neutral-900 border border-neutral-700 grid place-items-center">
+              <span className="w-2.5 h-2.5 rounded-full bg-lime" />
+            </span>
+            FOMO
+          </span>
           <nav className="flex gap-1 overflow-x-auto order-last w-full sm:order-none sm:w-auto">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end}
@@ -46,7 +53,7 @@ export default function Layout({ children }) {
             <span className="hidden sm:inline text-neutral-400">{user.name}</span>
             {/* Theme switch: the knob slides and turns lime in dark mode. */}
             <button role="switch" aria-checked={dark} aria-label="Dark mode" title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              onClick={(e) => { toggleTheme(e); setDark(!dark); }}
+              onClick={() => toggleTheme() && setDark(!dark)}
               className="relative w-11 h-6 rounded-full border border-neutral-600 bg-neutral-800 transition-colors hover:border-neutral-400 shrink-0">
               <span className={`absolute top-0.5 left-0.5 w-[18px] h-[18px] rounded-full transition-transform duration-500 ease-[cubic-bezier(.65,0,.25,1)] ${dark ? 'translate-x-5 bg-lime' : 'bg-white'}`} />
             </button>

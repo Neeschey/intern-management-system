@@ -11,7 +11,7 @@ import MyTasks from './pages/MyTasks.jsx';
 // Sends you to login if you're not logged in, or to your own home page if you're the wrong role.
 function Protected({ role, children }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="p-8 text-neutral-500">Loading…</p>;
+  if (loading) return <div className="min-h-screen grid place-items-center" aria-busy="true" aria-label="Loading"><span className="w-3 h-3 rounded-full bg-lime animate-pulse" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== role) return <Navigate to="/" replace />;
   return <Layout>{children}</Layout>;

@@ -41,7 +41,7 @@
   --color-red-50: #fef2f2; --color-red-300: #fca5a5; --color-red-600: #dc2626; --color-red-700: #b91c1c;
 }
 
-/* Theme switch: the new theme spreads in through a wavy clip-path (see theme.js). */
+/* Theme switch (see theme.js): no default cross-fade; the new view is revealed through an ink mask. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 /* The new theme is masked by a ragged ink image that theme.js paints and slides across (starts fully hidden). */
 ::view-transition-new(root) {
@@ -78,15 +78,25 @@
   /* Login content rises in just as the intro (index.html) fades, so the logo seems to open into the page. */
   .login-in { animation: rise .7s cubic-bezier(.16, 1, .3, 1) .15s both; }
   #splash ~ #root .login-in { animation-delay: 1.5s; } /* wait for the intro while it is on screen */
+
+  /* Headline words: each line starts spread out to the right and blurred, then slowly closes up; lines
+     follow one another. A gentle curve (not a snappy one) so the sideways slide is easy to see. */
+  .h-reveal .w { display: inline-block; animation: spread-in 2.8s cubic-bezier(.33, 0, .2, 1) both;
+    animation-delay: calc(var(--reveal-base, .25s) + var(--l, 0) * .85s); }
+  @keyframes spread-in { from { transform: translateX(calc(var(--w, 0) * 1.4em + 2.5em)); filter: blur(10px); opacity: 0; } 35% { opacity: .9; } }
+  #splash ~ #root .h-reveal { --reveal-base: 1.55s; }
 }
 
 /* Cards: a faint lime light follows the pointer (the pointer position is set in Layout.jsx). */
-.card-spot { position: relative; overflow: hidden; }
+.card-spot { position: relative; }
 .card-spot::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
   background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgb(198 244 50 / .22), transparent 70%);
 }
 .card-spot:hover::before { opacity: 1; }
+/* A lifted card leaves a gap under its old bottom edge; this invisible strip fills it so a pointer
+   resting near the edge keeps the hover instead of making the card bounce up and down. */
+.card-spot:hover::after { content: ""; position: absolute; inset: auto 0 -8px; height: 8px; }
 
 /* If WebGL is unavailable, the 3D landscape becomes a still gradient. */
 .terrain-bg[data-fallback="true"] { background: radial-gradient(ellipse at 70% 110%, rgb(198 244 50 / .28), transparent 55%), #0a0a0a; }
