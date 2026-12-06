@@ -24,6 +24,7 @@ let db;
 export const connectDb = () => (db ??= mongoose.connect(process.env.MONGO_URI).catch((e) => { db = undefined; throw e; }));
 app.use(async (_req, _res, next) => { await connectDb(); next(); });
 
+app.get('/', (_req, res) => res.json({ name: 'FOMO API', health: '/api/health' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/interns', internRoutes);
