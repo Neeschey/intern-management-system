@@ -4,7 +4,18 @@ A full-stack app where admins manage interns, assign tasks and review submission
 
 **Stack:** React (Vite) + Tailwind CSS · Node.js + Express · MongoDB + Mongoose · JWT auth
 
+**Live demo:** https://fomo-interns.vercel.app (use the "Try as admin" / "Try as intern" buttons on the login page)
+API: https://intern-management-system-iota.vercel.app/api/health
+
 Architecture and design notes: [architecture/](architecture/README.md)
+
+![Login page](docs/screenshots/login.jpg)
+
+| Admin dashboard | Admin dashboard (dark mode) |
+|---|---|
+| ![Admin dashboard](docs/screenshots/dashboard-light.png) | ![Admin dashboard in dark mode](docs/screenshots/dashboard-dark.png) |
+| **Tasks (admin)** | **My tasks (intern)** |
+| ![Admin task list with filters and review](docs/screenshots/tasks.png) | ![Intern task list with submission](docs/screenshots/intern.png) |
 
 ## Features
 - Admin and intern login (JWT), with role-protected pages and API routes
@@ -14,7 +25,8 @@ Architecture and design notes: [architecture/](architecture/README.md)
 - Admins approve (→ Completed) or reject with feedback (→ back to In Progress)
 - Change own password; login limited to 5 failed attempts per 15 minutes (429)
 - Admin can also set a task's status directly; the review state stays consistent
-- Dashboard: total/active interns, total/completed/pending/in-progress tasks, submissions awaiting review, overdue tasks, and a 7-day chart of tasks assigned by status
+- Dashboard: total/active interns, total/completed/pending/in-progress tasks, submissions awaiting review, overdue tasks, today's goals (tasks due today and how many are done), workload per intern, and a 7-day chart of tasks assigned by status
+- Light and dark mode
 - Priority rises automatically as a deadline approaches (never lowers the admin's choice)
 
 ## Run locally
@@ -35,7 +47,7 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
-### Demo logins (after `npm run seed`)
+### Demo logins (live demo, or locally after `npm run seed`)
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@qubenix.ai | admin123 |
