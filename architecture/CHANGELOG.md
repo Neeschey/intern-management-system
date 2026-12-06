@@ -1,6 +1,7 @@
 # Architecture changelog
 
 Newest first. One line per change: date, what changed, why.
+- **2026-12-06**: Faster live dashboard: the API function now runs in Mumbai (`regions: ["bom1"]`, next to the Atlas cluster) instead of Washington, where every database call crossed the ocean (stats took ~1.8s). Numbers no longer count up from 0, which read as a wrong 0 while loading.
 - **2026-12-06**: README: live demo link, demo logins note, five screenshots of the live site (`docs/screenshots/`), feature list updated.
 - **2026-12-06**: Vercel API deploys only the function (`server/vercel.json` uses `builds` + `routes`), so the source files are not readable at the API URL; `/` now answers with a short JSON note.
 - **2026-12-06**: API can run on Vercel (free, no card): `server/app.js` holds the Express app and connects to MongoDB on first request (cached), `server/index.js` runs it locally, `server/api/index.js` + `server/vercel.json` serve it as one Vercel function. Render blueprint removed; README deploy steps rewritten.

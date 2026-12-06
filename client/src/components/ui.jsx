@@ -42,16 +42,8 @@ export function PriorityBadge({ task }) {
   );
 }
 
-// A figure that counts up (CSS only, see .count in index.css). The real number stays in the page for screen readers.
-export function Count({ value }) {
-  if (value == null) return '-';
-  return (
-    <>
-      <span className="sr-only">{value}</span>
-      <span key={value} aria-hidden="true" className="count" style={{ '--n': value }} />
-    </>
-  );
-}
+// A figure, or a dash while it loads. (It used to count up from 0; that read as a wrong 0, so it shows the number at once.)
+export const Count = ({ value }) => value ?? '-';
 
 export const STATUSES = ['Pending', 'In Progress', 'Completed'];
 export const PRIORITIES = ['Low', 'Medium', 'High'];

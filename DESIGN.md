@@ -36,7 +36,7 @@ Borders, not shadows. Shadow only on hover lift and modals.
 ## 7. Motion
 Each effect says something; all of it is off under `prefers-reduced-motion`.
 - Intro: logo holds ~1s, dot grows into the page (index.html).
-- Page change: one fade-up. Lists: staggered 60ms. Numbers count up. Chart bars grow from the baseline.
+- Page change: one fade-up. Lists: staggered 60ms. Numbers appear as they are (no count-up: it flashed a wrong 0). Chart bars grow from the baseline.
 - Theme switch: splash from the toggle with a torn, marbled edge, about 2.4s (theme.js).
 - Easing: `cubic-bezier(.16,1,.3,1)` (fast out, soft landing).
 

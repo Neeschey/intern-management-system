@@ -56,8 +56,6 @@
   ::selection { background: var(--color-lime); color: var(--color-ink); }
 }
 
-.count::after { content: counter(num); }
-.count { counter-reset: num var(--n); } /* final value; the animation below overrides it */
 
 /* ---- Motion. Each effect says what it tells the user; all of it is off for reduced-motion. ---- */
 @media (prefers-reduced-motion: no-preference) {
@@ -67,10 +65,6 @@
   .stagger > * { animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 
-  /* Numbers count up from 0, so a refreshed figure is noticed. Pure CSS, no timers. */
-  @property --num { syntax: "<integer>"; inherits: false; initial-value: 0; }
-  .count { animation: count-up .9s cubic-bezier(.16, 1, .3, 1) both; counter-reset: num var(--num); }
-  @keyframes count-up { from { --num: 0; } to { --num: var(--n); } }
 
   /* Chart columns grow from the baseline: height is the data. */
   .bar-grow { transform-box: fill-box; transform-origin: bottom; animation: grow .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
