@@ -1,6 +1,7 @@
 # Architecture changelog
 
 Newest first. One line per change: date, what changed, why.
+- **2026-12-06**: API can run on Vercel (free, no card): `server/app.js` holds the Express app and connects to MongoDB on first request (cached), `server/index.js` runs it locally, `server/api/index.js` + `server/vercel.json` serve it as one Vercel function. Render blueprint removed; README deploy steps rewritten.
 - **2026-12-06**: Dashboard: "Today's goals" lists tasks due today with a done count and progress bar (seed adds three due today; e2e stats updated). Tasks chart capped in height. Theme switch shows a sun (light) or moon (dark) in its knob. Login headline reveal faster (1.5s per line, 0.4s apart) and its letters now get wider as well as bolder near the pointer: headline set in Mona Sans (SIL OFL), which has a width axis; Geist stays everywhere else.
 
 - **2026-12-06**: Login headline bigger (up to 5.5rem) and its letters swell bolder near the pointer, easing back as it leaves (idea from aparrinnoventures.com, own code on Geist's weight axis; off for touch and reduced motion). Dashboard cards no longer bounce when the pointer sits at their bottom edge: a hovered card keeps an invisible strip under it, so lifting never moves it out from under the pointer.

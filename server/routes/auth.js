@@ -8,7 +8,7 @@ const router = Router();
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 // shortcut: in-memory, resets on restart and is per-instance, move to Redis if scaled
-const failures = new Map(); // key -> { count, start }
+const failures = new Map(); // key -> { count, start } // shortcut: kept in memory, so on Vercel each warm instance counts on its own; move to the database if attacks matter.
 
 // Drop expired entries once a minute so the Map can't grow forever.
 setInterval(() => {

@@ -42,22 +42,22 @@ npm run dev               # http://localhost:5173
 | Intern | aarav@qubenix.ai | intern123 |
 | Intern | priya@qubenix.ai | intern123 |
 
-## Deploy (free tiers)
-1. **Database, MongoDB Atlas:** create a free M0 cluster and a database user. Under Network Access allow `0.0.0.0/0` (Render's IPs change). Copy the connection string and add a database name: `mongodb+srv://USER:PASS@cluster.mongodb.net/intern-ms`.
-2. **API, Render:** New → Blueprint → pick this repo (it reads [render.yaml](render.yaml)). Set `MONGO_URI` to the Atlas string. Leave `CLIENT_URL` for step 4. `JWT_SECRET` is generated for you.
-3. **Frontend, Vercel:** import the repo, set **Root Directory** to `client`, and add the env var `VITE_API_URL=https://<your-render-service>.onrender.com/api`. [client/vercel.json](client/vercel.json) makes page refreshes work.
-4. Back in Render, set `CLIENT_URL` to your Vercel URL (no trailing slash) and let it redeploy.
-5. **Demo data:** from your laptop, run `cd server && MONGO_URI='<atlas string>' npm run seed`. (The seed refuses to run when `NODE_ENV=production`, so it can't wipe a live database from Render.)
+## Deploy (free, no card needed)
+Two Vercel projects from this one repo (website and API) plus a free MongoDB Atlas database.
 
-6. **Optional demo buttons:** set `VITE_DEMO_LOGINS=true` on Vercel to show "Try as admin / intern" buttons on the login page.
+1. **Database, MongoDB Atlas:** create a free M0 cluster and a database user. Under Network Access add `0.0.0.0/0` (Vercel's addresses change). Copy the connection string and add the database name: `mongodb+srv://USER:PASS@cluster0.xxxxx.mongodb.net/intern-ms`.
+2. **API, Vercel:** Add New → Project → this repo, **Root Directory** `server`, framework preset **Other**. Environment variables: `MONGO_URI` (the Atlas string), `JWT_SECRET` (a long random string, e.g. `openssl rand -hex 32`), `CLIENT_URL` (fill in after step 3). [server/api/index.js](server/api/index.js) serves the Express app as one function; [server/vercel.json](server/vercel.json) sends every path to it. Check `https://<api>.vercel.app/api/health` shows `{"ok":true}`.
+3. **Website, Vercel:** Add New → Project → the same repo again, **Root Directory** `client`. Environment variables: `VITE_API_URL=https://<api>.vercel.app/api`, and `VITE_DEMO_LOGINS=true` to show the "Try as admin / intern" buttons. [client/vercel.json](client/vercel.json) makes page refreshes work.
+4. Back in the API project, set `CLIENT_URL` to the website URL (no trailing slash) and redeploy it (Deployments → ⋯ → Redeploy).
+5. **Demo data:** from your laptop, run `cd server && MONGO_URI='<atlas string>' npm run seed`. (The seed refuses to run when `NODE_ENV=production`.)
 
-The free Render service sleeps when idle, so the first request after a pause takes about 30 seconds. Open the site before a demo.
+Every push to `main` redeploys both projects.
 
 ## Tests
 `cd server && npm run seed && npm test` runs 53 API checks against the running server (roles, validation, lifecycle, password change, login limiter). The seed wipes the database.
 
 ## Known limits
-Old login tokens stay valid for up to 7 days after a password change. The login limiter is in memory (resets on restart, one server only). No `helmet` security headers yet.
+Old login tokens stay valid for up to 7 days after a password change. The login limiter is in memory (resets on restart; on Vercel each warm instance counts on its own). No `helmet` security headers yet.
 
 ## API
 See [architecture/api.md](architecture/api.md).

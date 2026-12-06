@@ -24,7 +24,7 @@ An **admin** logs in, adds interns, gives them tasks (with a deadline and a prio
  │ (the dining  │   HTTP response (JSON)  │ (the kitchen)│              │ (the pantry) │
  │    room)     │                         │              │              │              │
  └──────────────┘                         └──────────────┘              └──────────────┘
-   Vercel                                   Render                        MongoDB Atlas
+   Vercel                                   Vercel (function)             MongoDB Atlas
 ```
 
 | Layer | Restaurant | What it does | Tech |
